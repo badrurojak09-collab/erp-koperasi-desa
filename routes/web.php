@@ -1,0 +1,65 @@
+<?php
+
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\PasswordController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\MemberController;
+use App\Http\Controllers\ModuleController;
+use App\Http\Controllers\SettingController;
+use App\Http\Controllers\UserController;
+use Illuminate\Support\Facades\Route;
+
+Route::redirect('/', '/dasbor');
+
+// Tamu (belum masuk)
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [LoginController::class, 'create'])->name('login');
+    Route::post('/login', [LoginController::class, 'store'])->name('login.store');
+});
+
+// Wajib masuk
+Route::middleware('auth')->group(function () {
+    Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+
+    Route::get('/dasbor', [DashboardController::class, 'index'])
+        ->middleware('permission:dashboard.view')
+        ->name('dashboard');
+
+    Route::get('/ganti-sandi', [PasswordController::class, 'edit'])->name('password.edit');
+    Route::put('/ganti-sandi', [PasswordController::class, 'update'])->name('password.update');
+
+    // Master anggota
+    Route::get('/anggota', [MemberController::class, 'index'])->middleware('permission:members.view')->name('members.index');
+    Route::get('/anggota/tambah', [MemberController::class, 'create'])->middleware('permission:members.create')->name('members.create');
+    Route::post('/anggota', [MemberController::class, 'store'])->middleware('permission:members.create')->name('members.store');
+    Route::get('/anggota/ekspor', [MemberController::class, 'export'])->middleware('permission:members.export')->name('members.export');
+    Route::get('/anggota/impor', [MemberController::class, 'importForm'])->middleware('permission:members.import')->name('members.import.form');
+    Route::post('/anggota/impor', [MemberController::class, 'import'])->middleware('permission:members.import')->name('members.import');
+    Route::get('/anggota/template', [MemberController::class, 'template'])->middleware('permission:members.import')->name('members.template');
+    Route::get('/anggota/{member}', [MemberController::class, 'show'])->middleware('permission:members.view')->name('members.show');
+    Route::get('/anggota/{member}/ubah', [MemberController::class, 'edit'])->middleware('permission:members.update')->name('members.edit');
+    Route::put('/anggota/{member}', [MemberController::class, 'update'])->middleware('permission:members.update')->name('members.update');
+    Route::delete('/anggota/{member}', [MemberController::class, 'destroy'])->middleware('permission:members.delete')->name('members.destroy');
+
+    // Manajemen pengguna
+    Route::get('/pengguna', [UserController::class, 'index'])->middleware('permission:users.view')->name('users.index');
+    Route::middleware('permission:users.manage')->group(function () {
+        Route::get('/pengguna/tambah', [UserController::class, 'create'])->name('users.create');
+        Route::post('/pengguna', [UserController::class, 'store'])->name('users.store');
+        Route::get('/pengguna/{user}/ubah', [UserController::class, 'edit'])->name('users.edit');
+        Route::put('/pengguna/{user}', [UserController::class, 'update'])->name('users.update');
+        Route::delete('/pengguna/{user}', [UserController::class, 'destroy'])->name('users.destroy');
+    });
+
+    // Pengaturan koperasi
+    Route::get('/pengaturan', [SettingController::class, 'index'])->middleware('permission:settings.view')->name('settings.index');
+    Route::put('/pengaturan', [SettingController::class, 'update'])->middleware('permission:settings.manage')->name('settings.update');
+
+    // Menu modul potongan berikutnya (halaman siap isi)
+    foreach (config('akses.modul', []) as $slug => $definisi) {
+        Route::get('/modul/'.$slug, [ModuleController::class, 'show'])
+            ->defaults('modul', $slug)
+            ->middleware('permission:'.$definisi['izin'])
+            ->name('modul.'.$slug);
+    }
+});

@@ -1,0 +1,88 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\ActivityLog;
+use App\Models\Loan;
+use App\Models\Member;
+use App\Models\SavingsTransaction;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
+
+class DashboardController extends Controller
+{
+    public function index(): View
+    {
+        $totalAnggota = Member::count();
+        $anggotaAktif = Member::where('status', 'aktif')->count();
+        $anggotaBaruBulanIni = Member::whereBetween('tanggal_masuk', [
+            now()->startOfMonth()->toDateString(),
+            now()->endOfMonth()->toDateString(),
+        ])->count();
+
+        $totalSimpanan = (float) DB::table('savings_transactions')
+            ->selectRaw("COALESCE(SUM(CASE WHEN jenis = 'penarikan' THEN -jumlah ELSE jumlah END), 0) AS total")
+            ->value('total');
+
+        $pinjamanBerjalan = Loan::berjalan()->count();
+        $sisaPinjaman = (float) Loan::berjalan()->sum('sisa_pokok');
+        $totalPinjaman = (float) Loan::sum('pokok');
+
+        // Grafik 6 bulan terakhir: simpanan bersih vs pinjaman dicairkan.
+        $bulanLabel = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        $grafik = [];
+        $nilaiMaks = 1;
+
+        for ($i = 5; $i >= 0; $i--) {
+            $awal = now()->startOfMonth()->subMonths($i);
+            $akhir = (clone $awal)->endOfMonth();
+
+            $simpanan = (float) DB::table('savings_transactions')
+                ->whereBetween('tanggal', [$awal->toDateString(), $akhir->toDateString()])
+                ->selectRaw("COALESCE(SUM(CASE WHEN jenis = 'penarikan' THEN -jumlah ELSE jumlah END), 0) AS total")
+                ->value('total');
+
+            $pinjaman = (float) Loan::whereBetween('tanggal_akad', [$awal->toDateString(), $akhir->toDateString()])
+                ->sum('pokok');
+
+            $nilaiMaks = max($nilaiMaks, $simpanan, $pinjaman);
+
+            $grafik[] = [
+                'label' => $bulanLabel[$awal->month - 1],
+                'tahun' => $awal->year,
+                'simpanan' => $simpanan,
+                'pinjaman' => $pinjaman,
+            ];
+        }
+
+        foreach ($grafik as &$g) {
+            $g['tinggi_simpanan'] = round(($g['simpanan'] / $nilaiMaks) * 100, 1);
+            $g['tinggi_pinjaman'] = round(($g['pinjaman'] / $nilaiMaks) * 100, 1);
+        }
+        unset($g);
+
+        $aktivitas = ActivityLog::with('user')->latest()->limit(8)->get();
+        $anggotaTerbaru = Member::orderByDesc('tanggal_masuk')->orderByDesc('id')->limit(5)->get();
+        $simpananBulanIni = (float) SavingsTransaction::whereBetween('tanggal', [
+            now()->startOfMonth()->toDateString(),
+            now()->endOfMonth()->toDateString(),
+        ])->selectRaw("COALESCE(SUM(CASE WHEN jenis = 'penarikan' THEN -jumlah ELSE jumlah END), 0) AS total")->value('total');
+
+        return view('dashboard', [
+            'totalAnggota' => $totalAnggota,
+            'anggotaAktif' => $anggotaAktif,
+            'anggotaBaruBulanIni' => $anggotaBaruBulanIni,
+            'totalSimpanan' => $totalSimpanan,
+            'simpananBulanIni' => $simpananBulanIni,
+            'pinjamanBerjalan' => $pinjamanBerjalan,
+            'sisaPinjaman' => $sisaPinjaman,
+            'totalPinjaman' => $totalPinjaman,
+            'grafik' => $grafik,
+            'nilaiMaks' => $nilaiMaks,
+            'aktivitas' => $aktivitas,
+            'anggotaTerbaru' => $anggotaTerbaru,
+            'bulanIni' => Carbon::now()->translatedFormat('F Y'),
+        ]);
+    }
+}

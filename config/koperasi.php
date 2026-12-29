@@ -1,0 +1,179 @@
+<?php
+
+/*
+|--------------------------------------------------------------------------
+| Konfigurasi Dasar Aplikasi Koperasi
+|--------------------------------------------------------------------------
+| Nilai default pengaturan, pilihan tema dan warna aksen, serta pengelompokan
+| menu Pengaturan. Nilai yang disimpan di tabel settings menimpa default ini.
+*/
+
+return [
+
+    'default' => [
+        // Profil koperasi
+        'nama_koperasi' => 'Koperasi Desa Sukamaju Sejahtera',
+        'alamat' => 'Jl. Raya Sukamaju No. 12',
+        'desa' => 'Sukamaju',
+        'kecamatan' => 'Cilacap Tengah',
+        'kabupaten' => 'Cilacap',
+        'provinsi' => 'Jawa Tengah',
+        'kode_pos' => '53223',
+        'telepon' => '(0282) 123456',
+        'email' => 'koperasi@sukamaju.desa.id',
+        'badan_hukum_nama' => 'Kementerian Hukum dan HAM RI',
+        'badan_hukum_nomor' => 'AHU-0012345.AH.01.31.TAHUN 2024',
+        'tanggal_berdiri' => '2024-03-12',
+        'ketua_nama' => 'H. Slamet Riyadi',
+        'bendahara_nama' => 'Siti Aminah',
+        'sekretaris_nama' => 'Rudi Hartono',
+        'logo_path' => '',
+        'kop_surat_path' => '',
+        'qris_path' => '',
+
+        // Periode / tahun buku
+        'tahun_buku' => '2026',
+        'periode_mulai' => '2026-01-01',
+        'periode_selesai' => '2026-12-31',
+
+        // Tarif dan ketentuan
+        'simpanan_pokok' => '100000',
+        'simpanan_wajib' => '20000',
+        'bunga_pinjaman_default' => '12',
+        'denda_keterlambatan_persen' => '1',
+
+        // Tampilan
+        'tema' => 'krem',
+        'warna_aksen' => 'hutan',
+    ],
+
+    // Pengelompokan kolom di halaman Pengaturan
+    'grup' => [
+        'profil' => [
+            'judul' => 'Profil Koperasi',
+            'kolom' => [
+                'nama_koperasi', 'alamat', 'desa', 'kecamatan', 'kabupaten', 'provinsi', 'kode_pos',
+                'telepon', 'email', 'badan_hukum_nama', 'badan_hukum_nomor', 'tanggal_berdiri',
+                'ketua_nama', 'bendahara_nama', 'sekretaris_nama',
+            ],
+        ],
+        'periode' => [
+            'judul' => 'Periode & Tahun Buku',
+            'kolom' => ['tahun_buku', 'periode_mulai', 'periode_selesai'],
+        ],
+        'tarif' => [
+            'judul' => 'Tarif & Ketentuan Simpan Pinjam',
+            'kolom' => ['simpanan_pokok', 'simpanan_wajib', 'bunga_pinjaman_default', 'denda_keterlambatan_persen'],
+        ],
+        'dokumen' => [
+            'judul' => 'Logo, Kop Surat & QRIS',
+            'kolom' => ['logo_path', 'kop_surat_path', 'qris_path'],
+        ],
+        'tampilan' => [
+            'judul' => 'Tema & Warna Aksen',
+            'kolom' => ['tema', 'warna_aksen'],
+        ],
+    ],
+
+    // Tema permukaan (latar, kartu, teks)
+    'tema' => [
+        'krem' => [
+            'label' => 'Krem Ivory (default)',
+            'deskripsi' => 'Hangat, elegan, dan nyaman dibaca.',
+            'warna' => [
+                '--bg' => '#f6f1e4',
+                '--surface' => '#fffdf7',
+                '--surface-2' => '#f0e8d6',
+                '--ink' => '#22302a',
+                '--muted' => '#6d756c',
+                '--line' => '#e3d9c3',
+                '--shadow' => '0 1px 2px rgba(45, 58, 48, .06), 0 8px 24px rgba(45, 58, 48, .06)',
+            ],
+        ],
+        'terang' => [
+            'label' => 'Terang Bersih',
+            'deskripsi' => 'Latar putih dengan garis tipis.',
+            'warna' => [
+                '--bg' => '#f4f6f5',
+                '--surface' => '#ffffff',
+                '--surface-2' => '#eef2f0',
+                '--ink' => '#1c2a24',
+                '--muted' => '#66736c',
+                '--line' => '#dde5e0',
+                '--shadow' => '0 1px 2px rgba(28, 42, 36, .05), 0 8px 24px rgba(28, 42, 36, .05)',
+            ],
+        ],
+        'gelap' => [
+            'label' => 'Gelap',
+            'deskripsi' => 'Nyaman digunakan di malam hari.',
+            'warna' => [
+                '--bg' => '#121a17',
+                '--surface' => '#1a2520',
+                '--surface-2' => '#223029',
+                '--ink' => '#e8efe9',
+                '--muted' => '#9fb0a5',
+                '--line' => '#2c3d34',
+                '--shadow' => '0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .25)',
+            ],
+        ],
+    ],
+
+    // Warna aksen
+    'aksen' => [
+        'hutan' => [
+            'label' => 'Hijau Hutan',
+            'primary' => '#1f5d43',
+            'dark' => '#143d2c',
+            'soft' => '#e2efe7',
+            'ring' => 'rgba(31, 93, 67, .22)',
+            'sidebar' => '#143a2b',
+            'sidebar-2' => '#1b4a37',
+        ],
+        'zamrud' => [
+            'label' => 'Hijau Zamrud',
+            'primary' => '#0f766e',
+            'dark' => '#0b4f4a',
+            'soft' => '#dcf3f0',
+            'ring' => 'rgba(15, 118, 110, .22)',
+            'sidebar' => '#0b3f3b',
+            'sidebar-2' => '#10504b',
+        ],
+        'laut' => [
+            'label' => 'Biru Laut',
+            'primary' => '#1d4f8f',
+            'dark' => '#14386a',
+            'soft' => '#e0ebf7',
+            'ring' => 'rgba(29, 79, 143, .22)',
+            'sidebar' => '#12315c',
+            'sidebar-2' => '#1a437c',
+        ],
+        'kopi' => [
+            'label' => 'Cokelat Kopi',
+            'primary' => '#7a4a2b',
+            'dark' => '#56331c',
+            'soft' => '#f3e7dc',
+            'ring' => 'rgba(122, 74, 43, .22)',
+            'sidebar' => '#3f2717',
+            'sidebar-2' => '#573622',
+        ],
+        'marun' => [
+            'label' => 'Merah Marun',
+            'primary' => '#8a2c3b',
+            'dark' => '#611e29',
+            'soft' => '#f6e2e5',
+            'ring' => 'rgba(138, 44, 59, .22)',
+            'sidebar' => '#4c1821',
+            'sidebar-2' => '#69232f',
+        ],
+        'ungu' => [
+            'label' => 'Ungu Tua',
+            'primary' => '#5b3f8c',
+            'dark' => '#402b66',
+            'soft' => '#ece6f6',
+            'ring' => 'rgba(91, 63, 140, .22)',
+            'sidebar' => '#2f204d',
+            'sidebar-2' => '#453074',
+        ],
+    ],
+
+];
