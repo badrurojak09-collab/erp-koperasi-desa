@@ -2035,6 +2035,25 @@ fieldset[disabled] {
     grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
+.summary-row--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.saldo-box {
+    border: 1px solid var(--line);
+    background: var(--surface-2, #f7f6f2);
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin: 4px 0 16px;
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 13.5px;
+}
+
+.saldo-box strong { font-size: 15px; }
+
 .summary-box--success .summary-box__value {
     color: var(--success);
 }

@@ -218,10 +218,41 @@
                     </div>
                 </div>
 
-                {{-- Dokumen --}}
+                {{-- Pembagian SHU --}}
                 <div class="card">
                     <div class="section-title">
                         <span class="num">4</span>
+                        <h2>Pembagian SHU Tahunan</h2>
+                    </div>
+                    <p class="hint" style="margin-bottom: 10px;">Persentase pembagian Sisa Hasil Usaha (SHU). Total seluruh persentase harus 100%.</p>
+                    @error('shu') <span class="error-text" style="display:block; margin-bottom: 8px;">{{ $message }}</span> @enderror
+                    <div class="form-grid form-grid--3">
+                        @foreach ([
+                            'shu_jasa_anggota' => 'Jasa Anggota (partisipasi transaksi)',
+                            'shu_jasa_modal' => 'Jasa Modal (simpanan anggota)',
+                            'shu_cadangan' => 'Cadangan',
+                            'shu_pengurus' => 'Pengurus',
+                            'shu_pegawai' => 'Pegawai',
+                            'shu_pembangunan' => 'Pembangunan Daerah Kerja',
+                            'shu_sosial' => 'Sosial & Pendidikan',
+                        ] as $keyShu => $labelShu)
+                            <div class="field">
+                                <label for="{{ $keyShu }}">{{ $labelShu }}</label>
+                                <div class="input-group">
+                                    <input type="number" id="{{ $keyShu }}" name="{{ $keyShu }}" value="{{ old($keyShu, $koperasi[$keyShu] ?? 0) }}"
+                                           class="input @error($keyShu) is-invalid @enderror" min="0" max="100" step="0.01">
+                                    <span class="input-group__addon">%</span>
+                                </div>
+                                @error($keyShu) <span class="error-text">{{ $message }}</span> @enderror
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+
+                {{-- Dokumen --}}
+                <div class="card">
+                    <div class="section-title">
+                        <span class="num">5</span>
                         <h2>Logo, Kop Surat &amp; QRIS</h2>
                     </div>
                     <div class="form-grid">
@@ -253,7 +284,7 @@
                 {{-- Tampilan --}}
                 <div class="card">
                     <div class="section-title">
-                        <span class="num">5</span>
+                        <span class="num">6</span>
                         <h2>Tema &amp; Warna Aksen</h2>
                     </div>
 

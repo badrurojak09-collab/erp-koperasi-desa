@@ -209,7 +209,10 @@ class LoanService
                 'catatan_pemeriksaan' => $trx->catatan_pemeriksaan ?? (blank($catatan) ? null : trim((string) $catatan)),
             ]);
 
-            return $trx->fresh(['installments']);
+            $trx = $trx->fresh(['installments']);
+            app(AccountingService::class)->dariPencairanPinjaman($trx);
+
+            return $trx;
         });
     }
 
@@ -462,7 +465,7 @@ class LoanService
 
                 $trx->update(['sisa_pokok' => 0, 'status' => 'lunas']);
 
-                return LoanPayment::create([
+                $payment = LoanPayment::create([
                     'loan_id' => $trx->id,
                     'nomor_kwitansi' => $this->nomor->nomorKwitansi((int) $tanggal->year),
                     'tanggal_bayar' => $tanggal->toDateString(),
@@ -476,6 +479,10 @@ class LoanService
                     'status' => 'sah',
                     'created_by' => $userId,
                 ]);
+
+                app(AccountingService::class)->dariPembayaranPinjaman($payment->setRelation('loan', $trx));
+
+                return $payment;
             }
 
             // Pembayaran angsuran penuh atau sebagian.
@@ -568,7 +575,7 @@ class LoanService
                 'status' => ($sisaPokokBaru <= 0.01 && $semuaLunas) ? 'lunas' : 'berjalan',
             ]);
 
-            return LoanPayment::create([
+            $payment = LoanPayment::create([
                 'loan_id' => $trx->id,
                 'nomor_kwitansi' => $this->nomor->nomorKwitansi((int) $tanggal->year),
                 'tanggal_bayar' => $tanggal->toDateString(),
@@ -582,6 +589,10 @@ class LoanService
                 'status' => 'sah',
                 'created_by' => $userId,
             ]);
+
+            app(AccountingService::class)->dariPembayaranPinjaman($payment->setRelation('loan', $trx));
+
+            return $payment;
         });
     }
 
@@ -655,6 +666,7 @@ class LoanService
                 'dibatalkan_oleh' => $userId,
                 'dibatalkan_at' => now(),
             ]);
+            app(AccountingService::class)->balikPembayaranPinjaman($bayar, $alasan, $userId);
 
             return $bayar->fresh();
         });

@@ -2,7 +2,7 @@
 
 Aplikasi web untuk **Koperasi Desa/Kelurahan** dan unit simpan pinjamnya. Dibangun dengan Laravel 13, PHP 8.3+ (siap untuk PHP 8.5 dan MySQL di cPanel), tampilan Blade + CSS murni (tanpa CDN, tanpa framework CSS berat), responsif untuk HP dan desktop, serta seluruh antarmuka berbahasa Indonesia.
 
-Ini adalah **potongan pertama sampai ketiga** dari beberapa potongan: fondasi aplikasi (login, peran, pengaturan, master anggota, impor/ekspor, dasbor), **modul Simpanan lengkap**, dan **modul Pinjaman lengkap**. Menu modul berikutnya sudah disiapkan.
+Ini adalah **potongan pertama sampai keempat**: fondasi aplikasi (login, peran, pengaturan, master anggota, impor/ekspor, dasbor), **modul Simpanan**, **modul Pinjaman**, **Kas & Akuntansi + SHU**, **Unit Usaha**, **Laporan & RAT**, dan **Manajemen Aset**. Semua menu modul sudah punya halaman nyata (tidak ada placeholder).
 
 ## Fitur Potongan 1
 
@@ -12,9 +12,9 @@ Ini adalah **potongan pertama sampai ketiga** dari beberapa potongan: fondasi ap
 - **Master anggota**: nomor anggota otomatis format `ANG-2026-0001` (urut per tahun, mengikuti tahun tanggal masuk), data pribadi lengkap (NIK 16 digit, nama, tempat/tanggal lahir, jenis kelamin, alamat, RT/RW, desa, kecamatan, pekerjaan, no HP), tanggal masuk, status aktif/nonaktif/keluar, foto opsional, catatan, pencarian, dan filter (status, desa, jenis kelamin).
 - **Impor/ekspor anggota**: XLSX dan CSV **tanpa package tambahan** (memakai ekstensi PHP `zip` dan `dom` yang tersedia di cPanel). Tersedia unduh template XLSX/CSV, hasil impor berisi ringkasan dan alasan baris yang dilewati, ekspor mengikuti filter aktif.
 - **Dasbor**: jumlah anggota (aktif dan baru bulan ini), total simpanan, pinjaman berjalan beserta sisa pokok, total pinjaman disalurkan, grafik batang 6 bulan terakhir (SVG/CSS murni, tanpa library chart), aktivitas terbaru, anggota terbaru, dan ringkasan periode aktif.
-- **Menu modul siap isi**: Kas & Akuntansi, Unit Usaha, Laporan sudah punya menu, hak akses, dan halaman placeholder. Modul Simpanan dan Pinjaman sudah nyata dan lengkap.
 - **Seeder demo bebas Faker**: data koperasi desa yang wajar (6 pengguna untuk setiap peran, 48 anggota, simpanan pokok/wajib/sukarela/penarikan, pinjaman, aktivitas, pengaturan). Package `fakerphp/faker` tidak ada di `composer.json`.
-- **Pengujian**: 101 test fitur (auth, akses peran, CRUD & nomor anggota, pengaturan, impor/ekspor, manajemen pengguna, dasbor, seeder, modul Simpanan, dan modul Pinjaman).
+- **Menu modul siap isi**: pada potongan 1 menu modul berikutnya masih berupa placeholder; sejak potongan 4 semuanya sudah menjadi halaman nyata.
+- **Pengujian**: 123 test fitur (auth, akses peran, CRUD & nomor anggota, pengaturan, impor/ekspor, manajemen pengguna, dasbor, seeder, Simpanan, Pinjaman, Kas & Akuntansi + SHU, Unit Usaha, Laporan & RAT, Manajemen Aset).
 
 ## Fitur Potongan 2: Modul Simpanan
 
@@ -40,6 +40,21 @@ Ini adalah **potongan pertama sampai ketiga** dari beberapa potongan: fondasi ap
 - **Dasbor**: total pinjaman disalurkan memakai data pinjaman nyata (berjalan + lunas, tanpa pengajuan/ditolak), tunggakan, pengajuan menunggu, grafik pinjaman dicairkan, dan ikon aktivitas pinjaman.
 - **Seeder demo**: 8 pinjaman beberapa anggota dengan status berbeda (berjalan normal, berjalan menunggak, bunga efektif, lunas, sebagian dibayar, diajukan, diperiksa, ditolak) beserta jadwal, pembayaran, dan kwitansi bernomor otomatis.
 
+## Fitur Potongan 4: Kas & Akuntansi, SHU, Unit Usaha, Laporan & RAT, Manajemen Aset
+
+- **Bagan akun (COA)**: 30 akun standar koperasi (aset, kewajiban, ekuitas, pendapatan, beban) yang dapat ditambah dan diubah (kode, nama, jenis, saldo normal, tanda akun kas/bank, status aktif). Akun yang sudah dipakai jurnal tidak dapat dihapus.
+- **Jurnal otomatis**: setiap setoran/penarikan simpanan (pokok, wajib, sukarela), pencairan pinjaman, pembayaran angsuran (pokok, bunga, denda), penjualan & pembelian unit usaha, setoran kas unit usaha, perolehan/penyusutan/perbaikan/disposal aset, serta koreksi/pembatalan transaksi membuat jurnal seimbang dengan nomor `JRN-2026-000001` (urut per tahun). Bila akun standar belum ada (misalnya test lama tanpa seeder), jurnal otomatis dilewati tanpa menggagalkan transaksi.
+- **Jurnal umum manual**: multi-baris oleh bendahara/super_admin, wajib debit = kredit, tercatat di log aktivitas. Jurnal tidak dihapus; koreksi memakai **jurnal balik** (debit/kredit ditukar, tertaut ke jurnal asal, alasan wajib).
+- **Buku kas harian**: filter akun kas/bank, rentang tanggal, pencarian, saldo awal & berjalan, total masuk/keluar, input kas masuk/keluar oleh kasir/bendahara, cetak berkop.
+- **Laporan keuangan**: Buku Besar, Neraca Saldo, Laba Rugi, Neraca, dan Perubahan Ekuitas dengan filter periode/akun, deteksi keseimbangan, dan cetak berkop (cetak browser ke PDF).
+- **Tutup buku & saldo awal**: bendahara mengunci periode tahun buku; jurnal penutup memindahkan pendapatan/beban ke SHU Tahun Berjalan, transaksi baru di periode terkunci ditolak. Saldo awal akun neraca dicatat sekali, selisih otomatis ke Modal Awal.
+- **SHU tahunan**: persentase 7 pos diatur di Pengaturan (total wajib 100%); SHU dihitung dari laba rugi tahun buku, jasa anggota dari partisipasi transaksi (setoran simpanan + pembayaran pinjaman), jasa modal dari saldo simpanan akhir tahun; rincian per anggota, filter, cetak berkop, draf oleh bendahara, dan **finalisasi oleh ketua** (setelah final tidak dapat dihitung ulang).
+- **Dasbor**: kartu kas, bank, laba/rugi bulan ini, dan SHU berjalan; ikon aktivitas modul baru.
+- **Unit Usaha**: unit toko/sembako/jasa, produk & harga, penjualan kasir (potong stok, tolak stok kurang dan bayar kurang, kembalian, nomor `JUAL-2026-000001`), struk thermal teks polos 32 karakter, nota A4 berkop, void oleh bendahara (stok kembali + jurnal balik), pembelian (tambah stok + jurnal Persediaan/Kas, nomor `PBL-2026-0001`), penyesuaian stok, dan setoran kas unit usaha ke bank (`STU-2026-0001`).
+- **Laporan & RAT**: laporan anggota, simpanan, pinjaman, tunggakan (semua dengan cetak berkop), serta administrasi RAT per tahun buku (jadwal, tempat, status, catatan) dan laporan pertanggungjawaban RAT berkop berisi ringkasan keanggotaan, laba rugi, dan pembagian SHU.
+- **Manajemen Aset**: kategori aset (umur ekonomis, metode garis lurus atau saldo menurun), aset tetap dengan nomor `AST-2026-0001` dan jurnal perolehan, penyusutan per periode yang **idempoten** (menjalankan ulang periode sama tidak membuat penyusutan/jurnal ganda; beban dibatasi sampai nilai sisa), mutasi perbaikan/pindah lokasi/disposal dengan jurnalnya, serta laporan aset berkop memakai layout cetak.
+- **Seeder demo bebas Faker**: COA + saldo awal 2022 + jurnal kas 2025/2026, tutup buku 2025, SHU 2025 final oleh ketua, 2 unit usaha dengan produk/penjualan/void/pembelian/setoran, 5 aset dengan penyusutan 3 periode, perbaikan, dan disposal. Semua jurnal seimbang dan neraca seimbang.
+
 ## Peran dan hak akses
 
 Diatur di `config/akses.php` dan dipakai oleh middleware `permission:`, Gate (`@can`), serta menu sidebar.
@@ -49,9 +64,9 @@ Diatur di `config/akses.php` dan dipakai oleh middleware `permission:`, Gate (`@
 | Super Admin | Semua izin, termasuk manajemen pengguna, hapus anggota, dan pengaturan. |
 | Ketua | Lihat dasbor, anggota, simpanan, pinjaman, kas, unit usaha, laporan, pengguna, pengaturan; ubah pengaturan; **setujui/tolak koreksi & pembatalan simpanan**; **setujui/tolak pengajuan pinjaman**. |
 | Bendahara | Kelola simpanan (catat, wajib massal), **ajukan koreksi/pembatalan simpanan**, **periksa pengajuan pinjaman**, **ajukan & catat pembayaran pinjaman**, **batalkan/koreksi pembayaran pinjaman**, kas & akuntansi, pengaturan; lihat anggota dan laporan. |
-| Kasir | Tambah/ubah/impor/ekspor anggota, kelola simpanan (catat & wajib massal), **ajukan pinjaman dan catat pembayaran angsuran**, lihat laporan. |
-| Pengurus (Operator) | Tambah/ubah/impor/ekspor anggota, kelola simpanan (catat & wajib massal), **ajukan pinjaman dan catat pembayaran angsuran**, unit usaha, laporan. Tidak bisa hapus anggota atau memeriksa/menyetujui pinjaman. |
-| Pengawas | Hanya lihat: dasbor, anggota, simpanan (termasuk buku simpanan & cetak bukti), pinjaman (termasuk jadwal angsuran, simulasi, kartu pinjaman & kwitansi), kas, unit usaha, laporan, pengaturan (tanpa tombol ubah). |
+| Kasir | Tambah/ubah/impor/ekspor anggota, kelola simpanan (catat & wajib massal), **ajukan pinjaman dan catat pembayaran angsuran**, lihat kas & akuntansi, input kas masuk/keluar, kelola unit usaha (penjualan, pembelian, stok, setoran), lihat laporan & RAT. Tidak bisa jurnal manual, bagan akun, tutup buku, finalisasi SHU, void penjualan, atau manajemen aset. |
+| Pengurus (Operator) | Tambah/ubah/impor/ekspor anggota, kelola simpanan (catat & wajib massal), **ajukan pinjaman dan catat pembayaran angsuran**, kelola unit usaha, siapkan RAT, lihat laporan. Tidak bisa hapus anggota, memeriksa/menyetujui pinjaman, atau manajemen aset. |
+| Pengawas | Hanya lihat: dasbor, anggota, simpanan (termasuk buku simpanan & cetak bukti), pinjaman (termasuk jadwal angsuran, simulasi, kartu pinjaman & kwitansi), kas & akuntansi, unit usaha, manajemen aset, laporan & RAT, pengaturan (tanpa tombol ubah). |
 
 ## Akun demo
 
@@ -151,14 +166,11 @@ Jika ingin memperbarui kode: `git pull` (atau unggah ulang), lalu `php artisan c
 - Baris dengan data tidak valid atau NIK ganda dilewati dan dilaporkan di halaman hasil impor. Nomor anggota diisi otomatis.
 - Ekspor XLSX/CSV menghasilkan kolom yang sama ditambah `Nomor Anggota` di depan, mengikuti filter yang sedang aktif.
 
-## Modul yang belum ada (potongan berikutnya)
+## Hal yang belum ada
 
-Menu, hak akses, dan halaman placeholder sudah tersedia di `/modul/...`:
+Semua modul yang direncanakan (Simpanan, Pinjaman, Kas & Akuntansi + SHU, Unit Usaha, Laporan & RAT, Manajemen Aset) sudah tersedia dan tidak ada halaman placeholder.
 
-- **Kas & Akuntansi**: buku kas, jurnal umum, buku besar, neraca saldo, laba rugi, neraca.
-- **Unit Usaha**: kasir penjualan, stok, setoran hasil usaha.
-- **Laporan**: laporan anggota, simpanan, pinjaman/tunggakan, keuangan, SHU.
-- Fitur pendukung lain yang belum dibuat: ekspor PDF selain lewat cetak browser, penutupan simpanan anggota keluar, pencairan pinjaman bertahap, pengalihan agunan, notifikasi WhatsApp, backup otomatis, log audit lengkap, dan reset kata sandi lewat email.
+Fitur pendukung yang belum dibuat: ekspor PDF selain lewat cetak browser, penutupan simpanan anggota keluar, pencairan pinjaman bertahap, pengalihan agunan, HPP persediaan otomatis per penjualan, notifikasi WhatsApp, backup otomatis, log audit lengkap, dan reset kata sandi lewat email.
 
 ## Lisensi
 

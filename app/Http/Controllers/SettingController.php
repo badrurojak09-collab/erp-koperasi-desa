@@ -8,6 +8,7 @@ use App\Support\UploadGambar;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class SettingController extends Controller
@@ -51,6 +52,13 @@ class SettingController extends Controller
             'denda_keterlambatan_tipe' => ['nullable', Rule::in(['persen', 'nominal'])],
             'denda_keterlambatan_persen' => ['required', 'numeric', 'min:0', 'max:100'],
             'denda_keterlambatan_nominal' => ['nullable', 'numeric', 'min:0', 'max:1000000000'],
+            'shu_jasa_anggota' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'shu_jasa_modal' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'shu_cadangan' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'shu_pengurus' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'shu_pegawai' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'shu_pembangunan' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'shu_sosial' => ['nullable', 'numeric', 'min:0', 'max:100'],
 
             'tema' => ['required', Rule::in(array_keys(config('koperasi.tema')))],
             'warna_aksen' => ['required', Rule::in(array_keys(config('koperasi.aksen')))],
@@ -82,6 +90,8 @@ class SettingController extends Controller
             'denda_keterlambatan_tipe.in' => 'Cara hitung denda tidak dikenal.',
             'denda_keterlambatan_nominal.numeric' => 'Denda nominal harus berupa angka.',
             'denda_keterlambatan_nominal.min' => 'Denda nominal tidak boleh negatif.',
+            'shu_*.numeric' => 'Persentase SHU harus berupa angka.',
+            'shu_*.max' => 'Persentase SHU maksimal 100.',
             'tema.in' => 'Pilihan tema tidak dikenal.',
             'warna_aksen.in' => 'Pilihan warna aksen tidak dikenal.',
             'logo.image' => 'Logo harus berupa gambar.',
@@ -105,6 +115,20 @@ class SettingController extends Controller
             'warna_aksen' => 'warna aksen',
             'kop_surat' => 'kop surat',
         ]);
+
+        $kunciShu = ['shu_jasa_anggota', 'shu_jasa_modal', 'shu_cadangan', 'shu_pengurus', 'shu_pegawai', 'shu_pembangunan', 'shu_sosial'];
+        $terisiShu = array_filter($kunciShu, fn ($k) => array_key_exists($k, $data) && $data[$k] !== null && $data[$k] !== '');
+        if ($terisiShu !== []) {
+            $totalShu = 0.0;
+            foreach ($kunciShu as $k) {
+                $totalShu += (float) ($data[$k] ?? 0);
+            }
+            if (abs($totalShu - 100) > 0.01) {
+                throw ValidationException::withMessages([
+                    'shu' => 'Total persentase pembagian SHU harus 100% (saat ini '.angka($totalShu, 2).'%).',
+                ]);
+            }
+        }
 
         $nilai = [];
         foreach ($data as $key => $value) {

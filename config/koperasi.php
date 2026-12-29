@@ -44,6 +44,15 @@ return [
         'denda_keterlambatan_persen' => '1',
         'denda_keterlambatan_nominal' => '2000',
 
+        // Pembagian SHU (persen, total harus 100)
+        'shu_jasa_anggota' => '20',
+        'shu_jasa_modal' => '20',
+        'shu_cadangan' => '30',
+        'shu_pengurus' => '10',
+        'shu_pegawai' => '5',
+        'shu_pembangunan' => '5',
+        'shu_sosial' => '10',
+
         // Tampilan
         'tema' => 'krem',
         'warna_aksen' => 'hutan',
@@ -66,6 +75,10 @@ return [
         'tarif' => [
             'judul' => 'Tarif & Ketentuan Simpan Pinjam',
             'kolom' => ['simpanan_pokok', 'simpanan_wajib', 'bunga_pinjaman_default', 'denda_keterlambatan_tipe', 'denda_keterlambatan_persen', 'denda_keterlambatan_nominal'],
+        ],
+        'shu' => [
+            'judul' => 'Pembagian SHU Tahunan',
+            'kolom' => ['shu_jasa_anggota', 'shu_jasa_modal', 'shu_cadangan', 'shu_pengurus', 'shu_pegawai', 'shu_pembangunan', 'shu_sosial'],
         ],
         'dokumen' => [
             'judul' => 'Logo, Kop Surat & QRIS',

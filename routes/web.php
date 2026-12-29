@@ -1,15 +1,32 @@
 <?php
 
+use App\Http\Controllers\AccountController;
+use App\Http\Controllers\AccountingController;
+use App\Http\Controllers\AssetCategoryController;
+use App\Http\Controllers\AssetController;
+use App\Http\Controllers\AssetDepreciationController;
+use App\Http\Controllers\AssetMutationController;
+use App\Http\Controllers\AssetReportController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordController;
+use App\Http\Controllers\BusinessUnitController;
+use App\Http\Controllers\CashDepositController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\JournalController;
 use App\Http\Controllers\LoanController;
 use App\Http\Controllers\LoanPaymentController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\ModuleController;
+use App\Http\Controllers\ProductController;
+use App\Http\Controllers\PurchaseController;
+use App\Http\Controllers\RatController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\SaleController;
 use App\Http\Controllers\SavingsController;
 use App\Http\Controllers\SavingsCorrectionController;
 use App\Http\Controllers\SettingController;
+use App\Http\Controllers\ShuController;
+use App\Http\Controllers\StockAdjustmentController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -104,6 +121,140 @@ Route::middleware('auth')->group(function () {
 
         Route::middleware('permission:loans.correct')->group(function () {
             Route::post('/pembayaran/{payment}/batalkan', [LoanPaymentController::class, 'batalkan'])->name('payment.batalkan');
+        });
+    });
+
+    // Modul kas & akuntansi + SHU
+    Route::prefix('akuntansi')->name('accounting.')->group(function () {
+        Route::middleware('permission:accounting.view')->group(function () {
+            Route::get('/', [AccountingController::class, 'index'])->name('index');
+            Route::get('/buku-kas', [AccountingController::class, 'cashbook'])->name('cashbook');
+            Route::get('/buku-kas/cetak', [AccountingController::class, 'cashbookPrint'])->name('cashbook.print');
+            Route::get('/laporan', [AccountingController::class, 'reports'])->name('reports.index');
+            Route::get('/laporan/{jenis}', [AccountingController::class, 'report'])->name('reports.show');
+            Route::get('/laporan/{jenis}/cetak', [AccountingController::class, 'reportPrint'])->name('reports.print');
+            Route::get('/shu', [ShuController::class, 'index'])->name('shu.index');
+            Route::get('/shu/cetak', [ShuController::class, 'print'])->name('shu.print');
+        });
+
+        Route::middleware('permission:accounting.cash')->group(function () {
+            Route::get('/kas/baru', [JournalController::class, 'cashCreate'])->name('cash.create');
+            Route::post('/kas', [JournalController::class, 'cashStore'])->name('cash.store');
+        });
+
+        Route::middleware('permission:accounting.journal')->group(function () {
+            Route::get('/jurnal/baru', [JournalController::class, 'create'])->name('journals.create');
+            Route::post('/jurnal', [JournalController::class, 'store'])->name('journals.store');
+            Route::post('/jurnal/{journal}/balik', [JournalController::class, 'reverse'])->name('journals.reverse');
+            Route::get('/akun', [AccountController::class, 'index'])->name('accounts.index');
+            Route::get('/akun/baru', [AccountController::class, 'create'])->name('accounts.create');
+            Route::post('/akun', [AccountController::class, 'store'])->name('accounts.store');
+            Route::get('/akun/{account}/ubah', [AccountController::class, 'edit'])->name('accounts.edit');
+            Route::put('/akun/{account}', [AccountController::class, 'update'])->name('accounts.update');
+            Route::get('/tutup-buku', [JournalController::class, 'closing'])->name('closing.index');
+            Route::post('/tutup-buku', [JournalController::class, 'closingStore'])->name('closing.store');
+            Route::post('/saldo-awal', [JournalController::class, 'openingStore'])->name('opening.store');
+            Route::post('/shu/draf', [ShuController::class, 'draft'])->name('shu.draft');
+        });
+
+        Route::middleware('permission:accounting.shu_finalize')->group(function () {
+            Route::post('/shu/{distribution}/finalisasi', [ShuController::class, 'finalize'])->name('shu.finalize');
+        });
+
+        Route::middleware('permission:accounting.view')->group(function () {
+            Route::get('/jurnal', [JournalController::class, 'index'])->name('journals.index');
+            Route::get('/jurnal/{journal}', [JournalController::class, 'show'])->name('journals.show');
+        });
+    });
+
+    // Modul unit usaha
+    Route::prefix('unit-usaha')->name('business.')->group(function () {
+        Route::middleware('permission:business.view')->group(function () {
+            Route::get('/', [BusinessUnitController::class, 'index'])->name('index');
+            Route::get('/penjualan', [SaleController::class, 'index'])->name('sales.index');
+            Route::get('/penjualan/{sale}', [SaleController::class, 'show'])->whereNumber('sale')->name('sales.show');
+            Route::get('/penjualan/{sale}/struk', [SaleController::class, 'struk'])->whereNumber('sale')->name('sales.struk');
+            Route::get('/penjualan/{sale}/nota', [SaleController::class, 'nota'])->whereNumber('sale')->name('sales.nota');
+            Route::get('/pembelian', [PurchaseController::class, 'index'])->name('purchases.index');
+            Route::get('/produk', [ProductController::class, 'index'])->name('products.index');
+            Route::get('/stok', [StockAdjustmentController::class, 'index'])->name('adjustments.index');
+            Route::get('/setoran', [CashDepositController::class, 'index'])->name('deposits.index');
+        });
+
+        Route::middleware('permission:business.manage')->group(function () {
+            Route::get('/baru', [BusinessUnitController::class, 'create'])->name('create');
+            Route::post('/', [BusinessUnitController::class, 'store'])->name('store');
+            Route::get('/{businessUnit}/ubah', [BusinessUnitController::class, 'edit'])->name('edit');
+            Route::put('/{businessUnit}', [BusinessUnitController::class, 'update'])->name('update');
+
+            Route::get('/produk/baru', [ProductController::class, 'create'])->name('products.create');
+            Route::post('/produk', [ProductController::class, 'store'])->name('products.store');
+            Route::get('/produk/{product}/ubah', [ProductController::class, 'edit'])->name('products.edit');
+            Route::put('/produk/{product}', [ProductController::class, 'update'])->name('products.update');
+
+            Route::get('/penjualan/baru', [SaleController::class, 'create'])->name('sales.create');
+            Route::post('/penjualan', [SaleController::class, 'store'])->name('sales.store');
+
+            Route::get('/pembelian/baru', [PurchaseController::class, 'create'])->name('purchases.create');
+            Route::post('/pembelian', [PurchaseController::class, 'store'])->name('purchases.store');
+
+            Route::post('/stok', [StockAdjustmentController::class, 'store'])->name('adjustments.store');
+            Route::post('/setoran', [CashDepositController::class, 'store'])->name('deposits.store');
+        });
+
+        Route::middleware('permission:business.void')->group(function () {
+            Route::post('/penjualan/{sale}/void', [SaleController::class, 'voidPenjualan'])->name('sales.void');
+        });
+    });
+
+    // Modul manajemen aset
+    Route::prefix('aset')->name('assets.')->group(function () {
+        Route::middleware('permission:assets.view')->group(function () {
+            Route::get('/', [AssetController::class, 'index'])->name('index');
+            Route::get('/laporan', [AssetReportController::class, 'index'])->name('report');
+            Route::get('/laporan/cetak', [AssetReportController::class, 'cetak'])->name('report.print');
+            Route::get('/penyusutan', [AssetDepreciationController::class, 'index'])->name('depreciations.index');
+            Route::get('/mutasi', [AssetMutationController::class, 'index'])->name('mutations.index');
+            Route::get('/kategori', [AssetCategoryController::class, 'index'])->name('categories.index');
+        });
+
+        Route::middleware('permission:assets.manage')->group(function () {
+            Route::get('/baru', [AssetController::class, 'create'])->name('create');
+            Route::post('/', [AssetController::class, 'store'])->name('store');
+            Route::get('/{asset}/ubah', [AssetController::class, 'edit'])->name('edit');
+            Route::put('/{asset}', [AssetController::class, 'update'])->name('update');
+            Route::post('/penyusutan', [AssetDepreciationController::class, 'jalankan'])->name('depreciations.run');
+            Route::post('/mutasi', [AssetMutationController::class, 'store'])->name('mutations.store');
+            Route::post('/kategori', [AssetCategoryController::class, 'store'])->name('categories.store');
+            Route::get('/kategori/{category}/ubah', [AssetCategoryController::class, 'edit'])->name('categories.edit');
+            Route::put('/kategori/{category}', [AssetCategoryController::class, 'update'])->name('categories.update');
+        });
+
+        Route::middleware('permission:assets.view')->group(function () {
+            Route::get('/{asset}', [AssetController::class, 'show'])->whereNumber('asset')->name('show');
+        });
+    });
+
+    // Modul laporan & RAT
+    Route::middleware('permission:reports.view')->group(function () {
+        Route::prefix('laporan')->name('reports.')->group(function () {
+            Route::get('/', [ReportController::class, 'index'])->name('index');
+            Route::get('/anggota', [ReportController::class, 'anggota'])->name('anggota');
+            Route::get('/anggota/cetak', [ReportController::class, 'anggotaCetak'])->name('anggota.print');
+            Route::get('/simpanan', [ReportController::class, 'simpanan'])->name('simpanan');
+            Route::get('/simpanan/cetak', [ReportController::class, 'simpananCetak'])->name('simpanan.print');
+            Route::get('/pinjaman', [ReportController::class, 'pinjaman'])->name('pinjaman');
+            Route::get('/pinjaman/cetak', [ReportController::class, 'pinjamanCetak'])->name('pinjaman.print');
+            Route::get('/tunggakan', [ReportController::class, 'tunggakan'])->name('tunggakan');
+            Route::get('/tunggakan/cetak', [ReportController::class, 'tunggakanCetak'])->name('tunggakan.print');
+        });
+
+        Route::prefix('rat')->name('reports.rat.')->group(function () {
+            Route::get('/', [RatController::class, 'index'])->name('index');
+            Route::get('/cetak', [RatController::class, 'cetak'])->name('cetak');
+            Route::middleware('permission:reports.manage')->group(function () {
+                Route::post('/', [RatController::class, 'simpan'])->name('simpan');
+            });
         });
     });
 

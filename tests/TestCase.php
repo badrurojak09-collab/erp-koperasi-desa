@@ -125,6 +125,13 @@ abstract class TestCase extends BaseTestCase
             'denda_keterlambatan_tipe' => 'persen',
             'denda_keterlambatan_persen' => '1',
             'denda_keterlambatan_nominal' => '2000',
+            'shu_jasa_anggota' => '20',
+            'shu_jasa_modal' => '20',
+            'shu_cadangan' => '30',
+            'shu_pengurus' => '10',
+            'shu_pegawai' => '5',
+            'shu_pembangunan' => '5',
+            'shu_sosial' => '10',
             'tema' => 'krem',
             'warna_aksen' => 'hutan',
         ], $ubah);

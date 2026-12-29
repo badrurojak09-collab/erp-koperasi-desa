@@ -177,6 +177,34 @@
 
         .terbilang { font-style: italic; color: #333; }
 
+        .table { width: 100%; border-collapse: collapse; margin-bottom: 14px; font-size: 12.5px; }
+
+        .table th, .table td { padding: 5px 6px; vertical-align: top; text-align: left; border-bottom: 1px solid #e4e4e4; }
+
+        .table thead th { border-bottom: 2px solid #1c1c1c; font-size: 11.5px; text-transform: uppercase; letter-spacing: .02em; }
+
+        .table tfoot th { border-top: 2px solid #1c1c1c; border-bottom: 0; }
+
+        .table .num { text-align: right; white-space: nowrap; }
+
+        .table .nowrap { white-space: nowrap; }
+
+        .table .table__sub, .kecil { display: block; font-size: 11px; color: #555; }
+
+        .laporan-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; font-size: 13px; }
+
+        .hint { font-size: 12px; color: #555; }
+
+        .sub-judul { font-family: var(--font-serif, Georgia, serif); font-size: 14px; margin: 16px 0 8px; }
+
+        .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; border: 1px solid #1f5d43; color: #1f5d43; }
+
+        .badge--dibatalkan { border-color: #b42318; color: #b42318; }
+
+        .grid--2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+
+        .table-wrap { width: 100%; }
+
         .saldo-box {
             border: 1px solid #cfcfcf;
             background: #f7f6f2;

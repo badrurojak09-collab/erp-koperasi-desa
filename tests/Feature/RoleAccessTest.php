@@ -49,7 +49,10 @@ class RoleAccessTest extends TestCase
         $this->actingAs($pengawas)->get('/anggota')->assertOk()->assertSee($anggota->nama);
         $this->actingAs($pengawas)->get('/anggota/'.$anggota->id)->assertOk();
         $this->actingAs($pengawas)->get('/pengaturan')->assertOk();
-        $this->actingAs($pengawas)->get('/modul/laporan')->assertOk();
+        $this->actingAs($pengawas)->get('/laporan')->assertOk();
+        $this->actingAs($pengawas)->get('/unit-usaha')->assertOk();
+        $this->actingAs($pengawas)->get('/aset')->assertOk();
+        $this->actingAs($pengawas)->get('/akuntansi')->assertOk();
         $this->actingAs($pengawas)->get('/simpanan')->assertOk();
         $this->actingAs($pengawas)->get('/simpanan/koreksi')->assertOk();
         $this->actingAs($pengawas)->get('/pinjaman')->assertOk();
@@ -86,7 +89,10 @@ class RoleAccessTest extends TestCase
         $this->actingAs($kasir)->get('/pengguna')->assertForbidden();
         $this->actingAs($kasir)->get('/pengaturan')->assertForbidden();
         $this->actingAs($kasir)->put('/pengaturan', $this->dataPengaturanValid())->assertForbidden();
-        $this->actingAs($kasir)->get('/modul/kas-akuntansi')->assertForbidden();
+        $this->actingAs($kasir)->get('/modul/kas-akuntansi')->assertNotFound();
+        $this->actingAs($kasir)->get('/aset')->assertForbidden();
+        $this->actingAs($kasir)->get('/akuntansi')->assertOk();
+        $this->actingAs($kasir)->get('/akuntansi/kas/baru')->assertOk();
         $this->actingAs($kasir)->get('/simpanan')->assertOk();
         $this->actingAs($kasir)->get('/simpanan/baru')->assertOk();
         $this->actingAs($kasir)->get('/simpanan/'.$anggota->id.'/koreksi')->assertNotFound();
@@ -147,16 +153,22 @@ class RoleAccessTest extends TestCase
     {
         $pengawas = $this->pengguna('pengawas');
 
-        foreach (config('akses.modul') as $slug => $definisi) {
-            $this->actingAs($pengawas)->get('/modul/'.$slug)->assertOk()->assertSee($definisi['judul']);
-        }
+        // Tidak ada lagi modul placeholder: semua modul sudah punya halaman nyata.
+        $this->assertSame([], config('akses.modul'));
 
+        $this->actingAs($pengawas)->get('/unit-usaha')->assertOk()->assertSee('Unit Usaha');
+        $this->actingAs($pengawas)->get('/laporan')->assertOk()->assertSee('Rapat Anggota Tahunan');
+        $this->actingAs($pengawas)->get('/aset')->assertOk()->assertSee('Manajemen Aset');
+        $this->actingAs($pengawas)->get('/akuntansi')->assertOk()->assertSee('Buku Kas Harian');
         $this->actingAs($pengawas)->get('/modul/tidak-ada')->assertNotFound();
+        $this->actingAs($pengawas)->get('/modul/unit-usaha')->assertNotFound();
 
         $kasir = $this->pengguna('kasir');
         $this->actingAs($kasir)->get('/modul/pinjaman')->assertNotFound();
-        $this->actingAs($kasir)->get('/modul/unit-usaha')->assertForbidden();
+        $this->actingAs($kasir)->get('/modul/unit-usaha')->assertNotFound();
         $this->actingAs($kasir)->get('/modul/simpanan')->assertNotFound();
+        $this->actingAs($kasir)->get('/unit-usaha')->assertOk();
+        $this->actingAs($kasir)->get('/akuntansi/jurnal/baru')->assertForbidden();
     }
 
     public function test_navigasi_menyembunyikan_menu_tanpa_izin(): void

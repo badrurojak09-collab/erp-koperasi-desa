@@ -2,12 +2,24 @@
 
 namespace Tests\Feature;
 
+use App\Models\Account;
+use App\Models\Asset;
+use App\Models\AssetDepreciation;
+use App\Models\AssetMutation;
+use App\Models\BusinessUnit;
+use App\Models\CashDeposit;
+use App\Models\Journal;
 use App\Models\Loan;
 use App\Models\LoanInstallment;
 use App\Models\LoanPayment;
 use App\Models\Member;
+use App\Models\Product;
+use App\Models\Purchase;
+use App\Models\Sale;
 use App\Models\SavingsTransaction;
+use App\Models\ShuDistribution;
 use App\Models\User;
+use App\Services\AccountingService;
 use App\Services\SavingsService;
 use App\Support\Pengaturan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -103,5 +115,40 @@ class SeederTest extends TestCase
         $this->assertGreaterThan(0, LoanPayment::where('status', 'sah')->count());
         $this->assertGreaterThan(0, LoanInstallment::where('status', 'terlambat')->count());
         $this->assertDatabaseHas('activity_logs', ['aksi' => 'ubah_pengaturan']);
+
+        // Potongan 4: akuntansi, SHU 2025 final, unit usaha, dan aset.
+        $this->assertSame(30, Account::count());
+        $this->assertSame(1, Journal::where('sumber', 'saldo_awal')->count());
+        $this->assertSame(1, Journal::where('sumber', 'penutup')->count());
+        $this->assertDatabaseHas('period_closings', ['tahun' => 2025]);
+
+        foreach (Journal::with('lines')->get() as $jurnal) {
+            $this->assertEqualsWithDelta($jurnal->lines->sum('debit'), $jurnal->lines->sum('kredit'), 0.01, 'Jurnal '.$jurnal->nomor.' harus seimbang.');
+        }
+
+        $akuntansi = app(AccountingService::class);
+        foreach (['2025-12-31', '2026-12-31'] as $tanggal) {
+            $neraca = $akuntansi->neraca($tanggal);
+            $this->assertTrue($neraca['seimbang'], 'Neraca per '.$tanggal.' harus seimbang.');
+            $this->assertEqualsWithDelta($neraca['total_aset'], $neraca['total_pasiva'], 0.01);
+        }
+
+        $shu2025 = ShuDistribution::where('tahun', 2025)->firstOrFail();
+        $this->assertSame('final', $shu2025->status);
+        $this->assertGreaterThan(0, $shu2025->allocations()->count());
+        $this->assertNotNull($shu2025->difinalisasi_at);
+
+        $this->assertGreaterThan(0, BusinessUnit::count());
+        $this->assertGreaterThan(0, Product::count());
+        $this->assertGreaterThan(0, Sale::where('status', 'sah')->count());
+        $this->assertGreaterThan(0, Sale::where('status', 'void')->count());
+        $this->assertGreaterThan(0, Purchase::count());
+        $this->assertGreaterThan(0, CashDeposit::count());
+        $this->assertGreaterThan(0, Journal::where('sumber', 'unit_usaha')->count());
+
+        $this->assertGreaterThan(0, Asset::count());
+        $this->assertGreaterThan(0, AssetDepreciation::count());
+        $this->assertGreaterThan(0, AssetMutation::count());
+        $this->assertGreaterThan(0, Journal::where('sumber', 'aset')->count());
     }
 }

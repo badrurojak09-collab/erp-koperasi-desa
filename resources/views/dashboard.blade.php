@@ -28,6 +28,33 @@
         'tambah_pengguna' => 'user',
         'ubah_pengguna' => 'user',
         'hapus_pengguna' => 'trash',
+        'tambah_akun' => 'accounting',
+        'ubah_akun' => 'accounting',
+        'input_kas' => 'savings',
+        'jurnal_manual' => 'edit',
+        'jurnal_balik' => 'edit',
+        'tutup_buku' => 'lock',
+        'saldo_awal' => 'lock',
+        'hitung_shu' => 'sparkle',
+        'finalisasi_shu' => 'check-circle',
+        'tambah_unit_usaha' => 'business',
+        'ubah_unit_usaha' => 'business',
+        'tambah_produk' => 'box',
+        'ubah_produk' => 'box',
+        'penjualan_unit_usaha' => 'cart',
+        'void_penjualan' => 'alert',
+        'pembelian_unit_usaha' => 'download',
+        'penyesuaian_stok' => 'edit',
+        'setoran_unit_usaha' => 'savings',
+        'tambah_kategori_aset' => 'settings',
+        'ubah_kategori_aset' => 'settings',
+        'tambah_aset' => 'asset',
+        'ubah_aset' => 'asset',
+        'jalankan_penyusutan' => 'calendar',
+        'perbaikan_aset' => 'edit',
+        'pindah_aset' => 'asset',
+        'disposal_aset' => 'trash',
+        'siapkan_rat' => 'clipboard',
     ];
 @endphp
 
@@ -106,6 +133,36 @@
             <div class="stat__meta">Akumulasi pinjaman berjalan dan lunas &middot; {{ angka($pengajuanPinjaman) }} pengajuan menunggu</div>
         </div>
     </div>
+
+    @can('accounting.view')
+        <div class="card" style="margin-bottom: 18px;">
+            <div class="card__head">
+                <div>
+                    <h2>Kas, Laba &amp; SHU Berjalan</h2>
+                    <p>Ringkasan dari jurnal akuntansi per {{ tanggal_indo(now()) }}.</p>
+                </div>
+                <a href="{{ route('accounting.index') }}" class="card__link">Buka akuntansi &rarr;</a>
+            </div>
+            <div class="summary-row summary-row--4">
+                <div class="summary-box">
+                    <div class="summary-box__label">Kas</div>
+                    <div class="summary-box__value">{{ rupiah($ringkasanAkuntansi['kas']) }}</div>
+                </div>
+                <div class="summary-box">
+                    <div class="summary-box__label">Bank</div>
+                    <div class="summary-box__value">{{ rupiah($ringkasanAkuntansi['bank']) }}</div>
+                </div>
+                <div class="summary-box {{ $ringkasanAkuntansi['laba_bulan_ini'] < 0 ? 'summary-box--danger' : 'summary-box--success' }}">
+                    <div class="summary-box__label">Laba / Rugi Bulan Ini</div>
+                    <div class="summary-box__value">{{ rupiah($ringkasanAkuntansi['laba_bulan_ini']) }}</div>
+                </div>
+                <div class="summary-box {{ $ringkasanAkuntansi['shu_berjalan'] < 0 ? 'summary-box--danger' : '' }}">
+                    <div class="summary-box__label">SHU Berjalan Tahun Ini</div>
+                    <div class="summary-box__value">{{ rupiah($ringkasanAkuntansi['shu_berjalan']) }}</div>
+                </div>
+            </div>
+        </div>
+    @endcan
 
     <div class="grid grid--dashboard">
         <div class="stack">

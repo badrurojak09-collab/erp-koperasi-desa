@@ -53,14 +53,7 @@
                     </a>
                 @endcan
 
-                @php
-                    $menuOperasional = collect(config('akses.modul', []))->only([]);
-                    $menuKeuangan = collect(config('akses.modul', []))->only(['kas-akuntansi']);
-                    $menuUsaha = collect(config('akses.modul', []))->only(['unit-usaha']);
-                    $menuLaporan = collect(config('akses.modul', []))->only(['laporan']);
-                @endphp
-
-                @if (auth()->user()->hasPermission('savings.view') || auth()->user()->hasPermission('loans.view') || $menuOperasional->contains(fn ($d) => auth()->user()->hasPermission($d['izin'])))
+                @if (auth()->user()->hasPermission('savings.view') || auth()->user()->hasPermission('loans.view'))
                     <div class="nav-label">Simpan Pinjam</div>
                     @can('savings.view')
                         <a href="{{ route('savings.index') }}" class="nav-link {{ request()->routeIs('savings.*') ? 'is-active' : '' }}">
@@ -72,47 +65,85 @@
                             <x-icon name="loans" /> Pinjaman
                         </a>
                     @endcan
-                    @foreach ($menuOperasional as $slug => $definisi)
-                        @can($definisi['izin'])
-                            <a href="{{ route('modul.' . $slug) }}" class="nav-link {{ request()->routeIs('modul.' . $slug) ? 'is-active' : '' }}">
-                                <x-icon :name="$definisi['ikon']" /> {{ $definisi['judul'] }}
-                                <span class="nav-badge">Segera</span>
-                            </a>
-                        @endcan
-                    @endforeach
                 @endif
 
-                @if ($menuKeuangan->contains(fn ($d) => auth()->user()->hasPermission($d['izin'])) || $menuUsaha->contains(fn ($d) => auth()->user()->hasPermission($d['izin'])))
-                    <div class="nav-label">Keuangan &amp; Usaha</div>
-                    @foreach ($menuKeuangan as $slug => $definisi)
-                        @can($definisi['izin'])
-                            <a href="{{ route('modul.' . $slug) }}" class="nav-link {{ request()->routeIs('modul.' . $slug) ? 'is-active' : '' }}">
-                                <x-icon :name="$definisi['ikon']" /> {{ $definisi['judul'] }}
-                                <span class="nav-badge">Segera</span>
-                            </a>
-                        @endcan
-                    @endforeach
-                    @foreach ($menuUsaha as $slug => $definisi)
-                        @can($definisi['izin'])
-                            <a href="{{ route('modul.' . $slug) }}" class="nav-link {{ request()->routeIs('modul.' . $slug) ? 'is-active' : '' }}">
-                                <x-icon :name="$definisi['ikon']" /> {{ $definisi['judul'] }}
-                                <span class="nav-badge">Segera</span>
-                            </a>
-                        @endcan
-                    @endforeach
-                @endif
+                @can('accounting.view')
+                    <div class="nav-label">Kas &amp; Akuntansi</div>
+                    <a href="{{ route('accounting.index') }}" class="nav-link {{ request()->routeIs('accounting.index') ? 'is-active' : '' }}">
+                        <x-icon name="accounting" /> Ringkasan Akuntansi
+                    </a>
+                    <a href="{{ route('accounting.cashbook') }}" class="nav-link {{ request()->routeIs('accounting.cashbook*') || request()->routeIs('accounting.cash.*') ? 'is-active' : '' }}">
+                        <x-icon name="savings" /> Buku Kas
+                    </a>
+                    <a href="{{ route('accounting.journals.index') }}" class="nav-link {{ request()->routeIs('accounting.journals.*') ? 'is-active' : '' }}">
+                        <x-icon name="file" /> Jurnal Umum
+                    </a>
+                    <a href="{{ route('accounting.reports.index') }}" class="nav-link {{ request()->routeIs('accounting.reports.*') ? 'is-active' : '' }}">
+                        <x-icon name="reports" /> Laporan Keuangan
+                    </a>
+                    <a href="{{ route('accounting.shu.index') }}" class="nav-link {{ request()->routeIs('accounting.shu.*') ? 'is-active' : '' }}">
+                        <x-icon name="sparkle" /> SHU Tahunan
+                    </a>
+                    @can('accounting.journal')
+                        <a href="{{ route('accounting.accounts.index') }}" class="nav-link {{ request()->routeIs('accounting.accounts.*') ? 'is-active' : '' }}">
+                            <x-icon name="settings" /> Bagan Akun
+                        </a>
+                        <a href="{{ route('accounting.closing.index') }}" class="nav-link {{ request()->routeIs('accounting.closing.*') ? 'is-active' : '' }}">
+                            <x-icon name="lock" /> Tutup Buku
+                        </a>
+                    @endcan
+                @endcan
 
-                @if ($menuLaporan->contains(fn ($d) => auth()->user()->hasPermission($d['izin'])))
+                @can('business.view')
+                    <div class="nav-label">Unit Usaha</div>
+                    <a href="{{ route('business.index') }}" class="nav-link {{ request()->routeIs('business.index') || request()->routeIs('business.create') || request()->routeIs('business.edit') ? 'is-active' : '' }}">
+                        <x-icon name="business" /> Unit Usaha
+                    </a>
+                    <a href="{{ route('business.sales.index') }}" class="nav-link {{ request()->routeIs('business.sales.*') ? 'is-active' : '' }}">
+                        <x-icon name="cart" /> Penjualan
+                    </a>
+                    <a href="{{ route('business.purchases.index') }}" class="nav-link {{ request()->routeIs('business.purchases.*') ? 'is-active' : '' }}">
+                        <x-icon name="download" /> Pembelian
+                    </a>
+                    <a href="{{ route('business.products.index') }}" class="nav-link {{ request()->routeIs('business.products.*') ? 'is-active' : '' }}">
+                        <x-icon name="box" /> Produk &amp; Stok
+                    </a>
+                    <a href="{{ route('business.adjustments.index') }}" class="nav-link {{ request()->routeIs('business.adjustments.*') ? 'is-active' : '' }}">
+                        <x-icon name="edit" /> Penyesuaian Stok
+                    </a>
+                    <a href="{{ route('business.deposits.index') }}" class="nav-link {{ request()->routeIs('business.deposits.*') ? 'is-active' : '' }}">
+                        <x-icon name="savings" /> Setoran Kas
+                    </a>
+                @endcan
+
+                @can('assets.view')
+                    <div class="nav-label">Manajemen Aset</div>
+                    <a href="{{ route('assets.index') }}" class="nav-link {{ request()->routeIs('assets.index') || request()->routeIs('assets.show') || request()->routeIs('assets.create') || request()->routeIs('assets.edit') ? 'is-active' : '' }}">
+                        <x-icon name="asset" /> Daftar Aset
+                    </a>
+                    <a href="{{ route('assets.depreciations.index') }}" class="nav-link {{ request()->routeIs('assets.depreciations.*') ? 'is-active' : '' }}">
+                        <x-icon name="calendar" /> Penyusutan
+                    </a>
+                    <a href="{{ route('assets.mutations.index') }}" class="nav-link {{ request()->routeIs('assets.mutations.*') ? 'is-active' : '' }}">
+                        <x-icon name="edit" /> Mutasi Aset
+                    </a>
+                    <a href="{{ route('assets.categories.index') }}" class="nav-link {{ request()->routeIs('assets.categories.*') ? 'is-active' : '' }}">
+                        <x-icon name="settings" /> Kategori Aset
+                    </a>
+                    <a href="{{ route('assets.report') }}" class="nav-link {{ request()->routeIs('assets.report*') ? 'is-active' : '' }}">
+                        <x-icon name="reports" /> Laporan Aset
+                    </a>
+                @endcan
+
+                @can('reports.view')
                     <div class="nav-label">Pelaporan</div>
-                    @foreach ($menuLaporan as $slug => $definisi)
-                        @can($definisi['izin'])
-                            <a href="{{ route('modul.' . $slug) }}" class="nav-link {{ request()->routeIs('modul.' . $slug) ? 'is-active' : '' }}">
-                                <x-icon :name="$definisi['ikon']" /> {{ $definisi['judul'] }}
-                                <span class="nav-badge">Segera</span>
-                            </a>
-                        @endcan
-                    @endforeach
-                @endif
+                    <a href="{{ route('reports.index') }}" class="nav-link {{ request()->routeIs('reports.index') || (request()->routeIs('reports.anggota*')) || (request()->routeIs('reports.simpanan*')) || (request()->routeIs('reports.pinjaman*')) || (request()->routeIs('reports.tunggakan*')) ? 'is-active' : '' }}">
+                        <x-icon name="reports" /> Laporan
+                    </a>
+                    <a href="{{ route('reports.rat.index') }}" class="nav-link {{ request()->routeIs('reports.rat.*') ? 'is-active' : '' }}">
+                        <x-icon name="clipboard" /> RAT
+                    </a>
+                @endcan
 
                 @canany(['users.view', 'settings.view'])
                     <div class="nav-label">Administrasi</div>

@@ -108,7 +108,7 @@ class SavingsService
             $tanggal = Carbon::parse($data['tanggal'])->toDateString();
             $nomor = $this->nomor->berikutnya((int) substr($tanggal, 0, 4));
 
-            return SavingsTransaction::create([
+            $transaksi = SavingsTransaction::create([
                 'nomor_transaksi' => $nomor,
                 'member_id' => $member->id,
                 'jenis' => $jenis,
@@ -118,6 +118,10 @@ class SavingsService
                 'status' => 'sah',
                 'created_by' => $userId,
             ]);
+
+            app(AccountingService::class)->dariSimpanan($transaksi->setRelation('member', $member));
+
+            return $transaksi;
         });
     }
 
@@ -326,6 +330,7 @@ class SavingsService
             if ($k->tipe === 'pembatalan') {
                 $this->pastikanSaldoSukarelaAman($trx->member_id, $trx->id, null);
                 $trx->update(['status' => 'dibatalkan']);
+                app(AccountingService::class)->balikSimpanan($trx, $k->alasan, $userId);
             } else {
                 $baru = $k->data_baru ?? [];
                 $jumlah = round((float) ($baru['jumlah'] ?? $trx->jumlah), 2);
@@ -344,9 +349,11 @@ class SavingsService
                 $keterangan = mb_substr($keterangan, 0, 255);
 
                 $trx->update(['status' => 'dikoreksi']);
+                $akuntansi = app(AccountingService::class);
+                $akuntansi->balikSimpanan($trx, $k->alasan, $userId);
 
                 $nomor = $this->nomor->berikutnya((int) substr($tanggal, 0, 4));
-                SavingsTransaction::create([
+                $pengganti = SavingsTransaction::create([
                     'nomor_transaksi' => $nomor,
                     'member_id' => $trx->member_id,
                     'jenis' => $trx->jenis,
@@ -357,6 +364,7 @@ class SavingsService
                     'koreksi_dari_id' => $trx->id,
                     'created_by' => $userId,
                 ]);
+                $akuntansi->dariSimpanan($pengganti);
             }
 
             $k->update([

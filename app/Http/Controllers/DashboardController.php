@@ -6,6 +6,7 @@ use App\Models\ActivityLog;
 use App\Models\Loan;
 use App\Models\Member;
 use App\Models\SavingsTransaction;
+use App\Services\AccountingService;
 use App\Services\LoanService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -13,7 +14,7 @@ use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function __construct(protected LoanService $pinjaman) {}
+    public function __construct(protected LoanService $pinjaman, protected AccountingService $akuntansi) {}
 
     public function index(): View
     {
@@ -77,7 +78,10 @@ class DashboardController extends Controller
             now()->endOfMonth()->toDateString(),
         ])->selectRaw("COALESCE(SUM(CASE WHEN jenis = 'penarikan' THEN -jumlah ELSE jumlah END), 0) AS total")->value('total');
 
+        $ringkasanAkuntansi = $this->akuntansi->ringkasan();
+
         return view('dashboard', [
+            'ringkasanAkuntansi' => $ringkasanAkuntansi,
             'totalAnggota' => $totalAnggota,
             'anggotaAktif' => $anggotaAktif,
             'anggotaBaruBulanIni' => $anggotaBaruBulanIni,
