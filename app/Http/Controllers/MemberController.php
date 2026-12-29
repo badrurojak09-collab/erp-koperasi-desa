@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Member;
 use App\Services\MemberImportService;
 use App\Services\MemberNumberGenerator;
+use App\Services\SavingsService;
 use App\Support\ActivityLogger;
 use App\Support\MemberRules;
 use App\Support\Pengaturan;
@@ -14,7 +15,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -75,14 +75,12 @@ class MemberController extends Controller
         return redirect()->route('members.show', $anggota)->with('status', 'Anggota '.$anggota->nama.' berhasil ditambahkan dengan nomor '.$anggota->nomor_anggota.'.');
     }
 
-    public function show(Member $member): View
+    public function show(Member $member, SavingsService $simpanan): View
     {
         $member->load('creator');
 
-        $totalSimpanan = (float) DB::table('savings_transactions')
-            ->where('member_id', $member->id)
-            ->selectRaw("COALESCE(SUM(CASE WHEN jenis = 'penarikan' THEN -jumlah ELSE jumlah END), 0) AS total")
-            ->value('total');
+        $saldoSimpanan = $simpanan->saldoMember($member);
+        $totalSimpanan = $saldoSimpanan['total'];
 
         $pinjaman = $member->loans()->latest('tanggal_akad')->get();
         $sisaPinjaman = (float) $pinjaman->where('status', 'berjalan')->sum('sisa_pokok');

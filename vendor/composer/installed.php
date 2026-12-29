@@ -1,9 +1,9 @@
 <?php return array(
     'root' => array(
         'name' => 'koperasi/erp-koperasi-desa',
-        'pretty_version' => 'dev-freebuff/3b2a31a4c428a1772803460e',
-        'version' => 'dev-freebuff/3b2a31a4c428a1772803460e',
-        'reference' => '9d9e0f83663b891191658c7804635dc05767a498',
+        'pretty_version' => 'dev-main',
+        'version' => 'dev-main',
+        'reference' => 'e6c736aff0281657b60a521117c5277c9a3ad2d3',
         'type' => 'project',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -350,9 +350,9 @@
             ),
         ),
         'koperasi/erp-koperasi-desa' => array(
-            'pretty_version' => 'dev-freebuff/3b2a31a4c428a1772803460e',
-            'version' => 'dev-freebuff/3b2a31a4c428a1772803460e',
-            'reference' => '9d9e0f83663b891191658c7804635dc05767a498',
+            'pretty_version' => 'dev-main',
+            'version' => 'dev-main',
+            'reference' => 'e6c736aff0281657b60a521117c5277c9a3ad2d3',
             'type' => 'project',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),

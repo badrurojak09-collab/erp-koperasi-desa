@@ -5,6 +5,7 @@ namespace Tests;
 use App\Models\Member;
 use App\Models\User;
 use App\Services\MemberNumberGenerator;
+use App\Support\Pengaturan;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Str;
 
@@ -17,6 +18,9 @@ abstract class TestCase extends BaseTestCase
         parent::setUp();
 
         $this->withoutVite();
+
+        // Pengaturan menyimpan cache di memori statis; bersihkan agar tiap test terisolasi.
+        Pengaturan::lupakan();
     }
 
     protected function pengguna(string $role = 'super_admin', array $atribut = []): User

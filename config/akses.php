@@ -23,7 +23,8 @@ return [
             'izin' => [
                 'dashboard.view',
                 'members.view', 'members.export',
-                'savings.view', 'loans.view', 'accounting.view', 'business.view',
+                'savings.view', 'savings.approve',
+                'loans.view', 'accounting.view', 'business.view',
                 'reports.view',
                 'settings.view', 'settings.manage',
                 'users.view',
@@ -35,7 +36,7 @@ return [
             'izin' => [
                 'dashboard.view',
                 'members.view', 'members.export',
-                'savings.view', 'savings.manage',
+                'savings.view', 'savings.manage', 'savings.correct',
                 'loans.view', 'loans.manage',
                 'accounting.view', 'accounting.manage',
                 'business.view',
@@ -60,7 +61,8 @@ return [
             'izin' => [
                 'dashboard.view',
                 'members.view', 'members.create', 'members.update', 'members.import', 'members.export',
-                'savings.view', 'loans.view', 'business.view',
+                'savings.view', 'savings.manage',
+                'loans.view', 'business.view',
                 'reports.view',
             ],
         ],
@@ -86,7 +88,9 @@ return [
         'members.import' => 'Mengimpor data anggota',
         'members.export' => 'Mengekspor data anggota',
         'savings.view' => 'Melihat simpanan',
-        'savings.manage' => 'Mengelola transaksi simpanan',
+        'savings.manage' => 'Mencatat transaksi simpanan dan simpanan wajib massal',
+        'savings.correct' => 'Mengajukan koreksi atau pembatalan transaksi simpanan',
+        'savings.approve' => 'Menyetujui koreksi atau pembatalan transaksi simpanan',
         'loans.view' => 'Melihat pinjaman',
         'loans.manage' => 'Mengelola pinjaman',
         'accounting.view' => 'Melihat kas dan akuntansi',
@@ -101,17 +105,6 @@ return [
     ],
 
     'modul' => [
-        'simpanan' => [
-            'judul' => 'Simpanan',
-            'ikon' => 'savings',
-            'izin' => 'savings.view',
-            'deskripsi' => 'Simpanan pokok, simpanan wajib, simpanan sukarela, dan penarikan.',
-            'rencana' => [
-                'Pencatatan setoran dan penarikan simpanan per anggota',
-                'Buku simpanan anggota dan rekap saldo',
-                'Cetak bukti transaksi',
-            ],
-        ],
         'pinjaman' => [
             'judul' => 'Pinjaman',
             'ikon' => 'loans',

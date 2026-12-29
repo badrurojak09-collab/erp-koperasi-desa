@@ -5,6 +5,8 @@ use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\ModuleController;
+use App\Http\Controllers\SavingsController;
+use App\Http\Controllers\SavingsCorrectionController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
@@ -40,6 +42,33 @@ Route::middleware('auth')->group(function () {
     Route::get('/anggota/{member}/ubah', [MemberController::class, 'edit'])->middleware('permission:members.update')->name('members.edit');
     Route::put('/anggota/{member}', [MemberController::class, 'update'])->middleware('permission:members.update')->name('members.update');
     Route::delete('/anggota/{member}', [MemberController::class, 'destroy'])->middleware('permission:members.delete')->name('members.destroy');
+
+    // Modul simpanan
+    Route::prefix('simpanan')->name('savings.')->group(function () {
+        Route::middleware('permission:savings.view')->group(function () {
+            Route::get('/', [SavingsController::class, 'index'])->name('index');
+            Route::get('/anggota/{member}', [SavingsController::class, 'member'])->name('member');
+            Route::get('/koreksi', [SavingsCorrectionController::class, 'index'])->name('corrections.index');
+            Route::get('/{savings}/cetak', [SavingsController::class, 'print'])->name('print');
+        });
+
+        Route::middleware('permission:savings.manage')->group(function () {
+            Route::get('/baru', [SavingsController::class, 'create'])->name('create');
+            Route::post('/', [SavingsController::class, 'store'])->name('store');
+            Route::get('/wajib-massal', [SavingsController::class, 'wajibForm'])->name('wajib.form');
+            Route::post('/wajib-massal', [SavingsController::class, 'wajibStore'])->name('wajib.store');
+        });
+
+        Route::middleware('permission:savings.correct')->group(function () {
+            Route::get('/{savings}/koreksi', [SavingsCorrectionController::class, 'create'])->name('corrections.create');
+            Route::post('/{savings}/koreksi', [SavingsCorrectionController::class, 'store'])->name('corrections.store');
+        });
+
+        Route::middleware('permission:savings.approve')->group(function () {
+            Route::post('/koreksi/{correction}/setujui', [SavingsCorrectionController::class, 'approve'])->name('corrections.approve');
+            Route::post('/koreksi/{correction}/tolak', [SavingsCorrectionController::class, 'reject'])->name('corrections.reject');
+        });
+    });
 
     // Manajemen pengguna
     Route::get('/pengguna', [UserController::class, 'index'])->middleware('permission:users.view')->name('users.index');

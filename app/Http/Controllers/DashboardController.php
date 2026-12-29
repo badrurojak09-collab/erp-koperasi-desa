@@ -22,6 +22,7 @@ class DashboardController extends Controller
         ])->count();
 
         $totalSimpanan = (float) DB::table('savings_transactions')
+            ->where('status', 'sah')
             ->selectRaw("COALESCE(SUM(CASE WHEN jenis = 'penarikan' THEN -jumlah ELSE jumlah END), 0) AS total")
             ->value('total');
 
@@ -39,6 +40,7 @@ class DashboardController extends Controller
             $akhir = (clone $awal)->endOfMonth();
 
             $simpanan = (float) DB::table('savings_transactions')
+                ->where('status', 'sah')
                 ->whereBetween('tanggal', [$awal->toDateString(), $akhir->toDateString()])
                 ->selectRaw("COALESCE(SUM(CASE WHEN jenis = 'penarikan' THEN -jumlah ELSE jumlah END), 0) AS total")
                 ->value('total');
@@ -64,7 +66,7 @@ class DashboardController extends Controller
 
         $aktivitas = ActivityLog::with('user')->latest()->limit(8)->get();
         $anggotaTerbaru = Member::orderByDesc('tanggal_masuk')->orderByDesc('id')->limit(5)->get();
-        $simpananBulanIni = (float) SavingsTransaction::whereBetween('tanggal', [
+        $simpananBulanIni = (float) SavingsTransaction::where('status', 'sah')->whereBetween('tanggal', [
             now()->startOfMonth()->toDateString(),
             now()->endOfMonth()->toDateString(),
         ])->selectRaw("COALESCE(SUM(CASE WHEN jenis = 'penarikan' THEN -jumlah ELSE jumlah END), 0) AS total")->value('total');

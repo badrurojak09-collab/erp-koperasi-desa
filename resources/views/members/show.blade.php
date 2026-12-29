@@ -13,6 +13,16 @@
             <a href="{{ route('members.index') }}" class="btn btn--ghost">
                 <x-icon name="arrow-left" /> Kembali
             </a>
+            @can('savings.view')
+                <a href="{{ route('savings.member', $anggota) }}" class="btn btn--ghost">
+                    <x-icon name="savings" /> Buku Simpanan
+                </a>
+            @endcan
+            @can('savings.manage')
+                <a href="{{ route('savings.create', ['member_id' => $anggota->id]) }}" class="btn btn--ghost">
+                    <x-icon name="plus" /> Catat Simpanan
+                </a>
+            @endcan
             @can('members.update')
                 <a href="{{ route('members.edit', $anggota) }}" class="btn btn--primary">
                     <x-icon name="edit" /> Ubah Data

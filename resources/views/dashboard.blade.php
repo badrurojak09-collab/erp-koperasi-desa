@@ -13,6 +13,11 @@
         'hapus_anggota' => 'trash',
         'impor_anggota' => 'upload',
         'ekspor_anggota' => 'download',
+        'catat_simpanan' => 'savings',
+        'wajib_massal' => 'calendar',
+        'ajukan_koreksi' => 'edit',
+        'setujui_koreksi' => 'check-circle',
+        'tolak_koreksi' => 'alert',
         'ubah_pengaturan' => 'settings',
         'tambah_pengguna' => 'user',
         'ubah_pengguna' => 'user',
@@ -32,6 +37,11 @@
         <div class="page-head__actions">
             @can('members.view')
                 <a href="{{ route('members.index') }}" class="btn btn--ghost">Data Anggota</a>
+            @endcan
+            @can('savings.manage')
+                <a href="{{ route('savings.create') }}" class="btn btn--ghost">
+                    <x-icon name="savings" /> Catat Simpanan
+                </a>
             @endcan
             @can('members.create')
                 <a href="{{ route('members.create') }}" class="btn btn--primary">

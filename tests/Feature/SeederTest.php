@@ -6,6 +6,7 @@ use App\Models\Loan;
 use App\Models\Member;
 use App\Models\SavingsTransaction;
 use App\Models\User;
+use App\Services\SavingsService;
 use App\Support\Pengaturan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -52,10 +53,33 @@ class SeederTest extends TestCase
         $this->assertDatabaseHas('settings', ['key' => 'ketua_nama']);
         $this->assertDatabaseHas('settings', ['key' => 'qris_path']);
 
-        // Data dasar simpanan, pinjaman, dan aktivitas
+        // Data simpanan lengkap untuk semua anggota: pokok, wajib, sebagian sukarela & penarikan.
         $this->assertGreaterThan(400, SavingsTransaction::count());
-        $this->assertGreaterThan(0, SavingsTransaction::where('jenis', 'pokok')->count());
-        $this->assertGreaterThan(0, SavingsTransaction::where('jenis', 'wajib')->count());
+        $this->assertSame(48, SavingsTransaction::where('jenis', 'pokok')->count());
+        $this->assertSame(Member::count(), SavingsTransaction::where('jenis', 'pokok')->distinct()->count('member_id'));
+        $this->assertGreaterThan(300, SavingsTransaction::where('jenis', 'wajib')->count());
+        $this->assertGreaterThan(0, SavingsTransaction::where('jenis', 'sukarela')->count());
+        $this->assertGreaterThan(0, SavingsTransaction::where('jenis', 'penarikan')->count());
+        $this->assertSame(0, SavingsTransaction::where('status', '!=', 'sah')->count());
+        $this->assertSame(
+            SavingsTransaction::count(),
+            SavingsTransaction::distinct()->count('nomor_transaksi'),
+            'Nomor transaksi demo harus unik.'
+        );
+
+        foreach (SavingsTransaction::pluck('nomor_transaksi') as $nomor) {
+            $this->assertMatchesRegularExpression('/^SIM-\d{4}-\d{6}$/', (string) $nomor);
+        }
+
+        // Saldo sukarela tiap anggota tidak boleh negatif dan pokok tiap anggota sesuai Pengaturan.
+        $layanan = app(SavingsService::class);
+        foreach (Member::all() as $anggota) {
+            $saldo = $layanan->saldoMember($anggota);
+            $this->assertGreaterThanOrEqual(0.0, $saldo['sukarela'], 'Saldo sukarela '.$anggota->nomor_anggota.' tidak boleh negatif.');
+            $this->assertSame((float) Pengaturan::angka('simpanan_pokok'), $saldo['pokok']);
+        }
+        $this->assertSame($layanan->totalSaldoSemua(), collect(Member::all())->sum(fn ($m) => $layanan->saldoMember($m)['total']));
+
         $this->assertGreaterThan(5, Loan::count());
         $this->assertGreaterThan(0, Loan::where('status', 'berjalan')->count());
         $this->assertDatabaseHas('activity_logs', ['aksi' => 'ubah_pengaturan']);

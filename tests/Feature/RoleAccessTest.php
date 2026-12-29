@@ -50,6 +50,8 @@ class RoleAccessTest extends TestCase
         $this->actingAs($pengawas)->get('/anggota/'.$anggota->id)->assertOk();
         $this->actingAs($pengawas)->get('/pengaturan')->assertOk();
         $this->actingAs($pengawas)->get('/modul/laporan')->assertOk();
+        $this->actingAs($pengawas)->get('/simpanan')->assertOk();
+        $this->actingAs($pengawas)->get('/simpanan/koreksi')->assertOk();
         $this->actingAs($pengawas)->get('/anggota/ekspor?format=csv')->assertOk();
 
         // Tidak boleh menulis data
@@ -60,6 +62,8 @@ class RoleAccessTest extends TestCase
         $this->actingAs($pengawas)->delete('/anggota/'.$anggota->id)->assertForbidden();
         $this->actingAs($pengawas)->get('/anggota/impor')->assertForbidden();
         $this->actingAs($pengawas)->get('/pengguna')->assertForbidden();
+        $this->actingAs($pengawas)->get('/simpanan/baru')->assertForbidden();
+        $this->actingAs($pengawas)->get('/simpanan/wajib-massal')->assertForbidden();
         $this->actingAs($pengawas)->put('/pengaturan', $this->dataPengaturanValid())->assertForbidden();
 
         $this->assertDatabaseHas('members', ['id' => $anggota->id]);
@@ -79,7 +83,10 @@ class RoleAccessTest extends TestCase
         $this->actingAs($kasir)->get('/pengaturan')->assertForbidden();
         $this->actingAs($kasir)->put('/pengaturan', $this->dataPengaturanValid())->assertForbidden();
         $this->actingAs($kasir)->get('/modul/kas-akuntansi')->assertForbidden();
-        $this->actingAs($kasir)->get('/modul/simpanan')->assertOk();
+        $this->actingAs($kasir)->get('/simpanan')->assertOk();
+        $this->actingAs($kasir)->get('/simpanan/baru')->assertOk();
+        $this->actingAs($kasir)->get('/simpanan/'.$anggota->id.'/koreksi')->assertNotFound();
+        $this->actingAs($kasir)->get('/modul/simpanan')->assertNotFound();
     }
 
     public function test_pengurus_bisa_mengelola_anggota_tetapi_tidak_bisa_menghapus_atau_mengelola_pengguna(): void
@@ -94,6 +101,11 @@ class RoleAccessTest extends TestCase
         $this->actingAs($pengurus)->delete('/anggota/'.$anggota->id)->assertForbidden();
         $this->actingAs($pengurus)->get('/pengguna')->assertForbidden();
         $this->actingAs($pengurus)->get('/pengguna/tambah')->assertForbidden();
+
+        // Pengurus boleh mencatat simpanan, tetapi tidak boleh mengajukan koreksi.
+        $this->actingAs($pengurus)->get('/simpanan/baru')->assertOk();
+        $this->actingAs($pengurus)->get('/simpanan/wajib-massal')->assertOk();
+        $this->actingAs($pengurus)->get('/simpanan?jenis=sukarela')->assertOk();
     }
 
     public function test_bendahara_bisa_mengubah_pengaturan(): void
@@ -137,9 +149,9 @@ class RoleAccessTest extends TestCase
         $this->actingAs($pengawas)->get('/modul/tidak-ada')->assertNotFound();
 
         $kasir = $this->pengguna('kasir');
-        $this->actingAs($kasir)->get('/modul/simpanan')->assertOk();
         $this->actingAs($kasir)->get('/modul/pinjaman')->assertOk();
         $this->actingAs($kasir)->get('/modul/unit-usaha')->assertForbidden();
+        $this->actingAs($kasir)->get('/modul/simpanan')->assertNotFound();
     }
 
     public function test_navigasi_menyembunyikan_menu_tanpa_izin(): void

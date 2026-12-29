@@ -95,4 +95,124 @@
 
         perbarui();
     }
+
+    // Isi otomatis nominal simpanan pokok/wajib dari Pengaturan
+    document.querySelectorAll('select[data-nominal-map]').forEach(function (select) {
+        var target = document.querySelector(select.getAttribute('data-nominal-target') || '');
+        var peta = {};
+        try {
+            peta = JSON.parse(select.getAttribute('data-nominal-map') || '{}');
+        } catch (err) {
+            peta = {};
+        }
+        var isi = function () {
+            if (target && Object.prototype.hasOwnProperty.call(peta, select.value)) {
+                target.value = peta[select.value];
+            }
+        };
+        select.addEventListener('change', isi);
+        if (!target || !target.value) {
+            isi();
+        }
+    });
+
+    // Tampilkan/sembunyikan baris form sesuai pilihan (koreksi data)
+    document.querySelectorAll('select[data-toggle-target]').forEach(function (select) {
+        var target = document.querySelectorAll(select.getAttribute('data-toggle-target'));
+        var nilaiTampil = (select.getAttribute('data-show-values') || '').split(',');
+        var perbarui = function () {
+            var tampil = nilaiTampil.indexOf(select.value) !== -1;
+            target.forEach(function (el) {
+                el.classList.toggle('is-hidden', !tampil);
+            });
+        };
+        select.addEventListener('change', perbarui);
+        perbarui();
+    });
+
+    // Form simpanan wajib massal: pilihan anggota & estimasi
+    var formWajib = document.querySelector('[data-wajib-form]');
+    if (formWajib) {
+        var picker = formWajib.querySelector('[data-picker]');
+        var nominal = parseFloat(formWajib.getAttribute('data-nominal') || '0');
+        var jumlahAktif = parseInt(formWajib.getAttribute('data-jumlah-aktif') || '0', 10);
+        var estimasi = formWajib.querySelector('[data-wajib-estimasi]');
+        var jumlahBulan = formWajib.querySelector('select[name="jumlah_bulan"]');
+        var pilihSemua = formWajib.querySelector('[data-picker-all]');
+        var cari = formWajib.querySelector('[data-picker-search]');
+
+        var modeTerpilih = function () {
+            var radio = formWajib.querySelector('input[name="pilihan"]:checked');
+            return radio && radio.value === 'terpilih';
+        };
+
+        var anggotaTercentang = function () {
+            return Array.prototype.filter.call(
+                formWajib.querySelectorAll('[data-picker-check]'),
+                function (c) { return c.checked; }
+            ).length;
+        };
+
+        var formatRupiah = function (angka) {
+            return 'Rp ' + Math.round(angka).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        };
+
+        var perbarui = function () {
+            if (picker) {
+                picker.classList.toggle('is-hidden', !modeTerpilih());
+            }
+            if (!estimasi) {
+                return;
+            }
+            var jumlahAnggota = modeTerpilih() ? anggotaTercentang() : jumlahAktif;
+            var bulan = parseInt(jumlahBulan ? jumlahBulan.value : '1', 10) || 1;
+            var transaksi = jumlahAnggota * bulan;
+            estimasi.textContent = transaksi > 0
+                ? formatRupiah(transaksi * nominal) + ' (' + jumlahAnggota + ' anggota × ' + bulan + ' bulan × ' + formatRupiah(nominal) + ')'
+                : 'Belum ada anggota yang dipilih.';
+        };
+
+        formWajib.querySelectorAll('input[name="pilihan"]').forEach(function (radio) {
+            radio.addEventListener('change', perbarui);
+        });
+        formWajib.querySelectorAll('[data-picker-check]').forEach(function (c) {
+            c.addEventListener('change', perbarui);
+        });
+        if (jumlahBulan) {
+            jumlahBulan.addEventListener('change', perbarui);
+        }
+        if (pilihSemua) {
+            pilihSemua.addEventListener('change', function () {
+                formWajib.querySelectorAll('[data-picker-item]').forEach(function (item) {
+                    if (item.classList.contains('is-hidden')) {
+                        return;
+                    }
+                    var cek = item.querySelector('[data-picker-check]');
+                    if (cek) {
+                        cek.checked = pilihSemua.checked;
+                    }
+                });
+                perbarui();
+            });
+        }
+        if (cari) {
+            cari.addEventListener('input', function () {
+                var kata = cari.value.trim().toLowerCase();
+                formWajib.querySelectorAll('[data-picker-item]').forEach(function (item) {
+                    var teks = item.getAttribute('data-teks') || '';
+                    item.classList.toggle('is-hidden', kata !== '' && teks.indexOf(kata) === -1);
+                });
+            });
+        }
+        perbarui();
+    }
+
+    // Tombol dengan konfirmasi khusus (mis. tolak koreksi)
+    document.querySelectorAll('button[data-confirm-button]').forEach(function (tombol) {
+        tombol.addEventListener('click', function (e) {
+            if (!window.confirm(tombol.getAttribute('data-confirm-button'))) {
+                e.preventDefault();
+            }
+        });
+    });
 })();

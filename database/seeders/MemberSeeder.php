@@ -4,9 +4,9 @@ namespace Database\Seeders;
 
 use App\Models\Loan;
 use App\Models\Member;
-use App\Models\SavingsTransaction;
 use App\Models\User;
 use App\Services\MemberNumberGenerator;
+use App\Services\SavingsService;
 use App\Support\ActivityLogger;
 use App\Support\Pengaturan;
 use Illuminate\Database\Seeder;
@@ -26,6 +26,7 @@ class MemberSeeder extends Seeder
         $admin = User::where('username', 'admin')->first();
 
         $generator = app(MemberNumberGenerator::class);
+        $simpanan = app(SavingsService::class);
 
         $namaLaki = [
             'Slamet Widodo', 'Bambang Sutrisno', 'Agus Setiawan', 'Dedi Kurniawan',
@@ -104,14 +105,13 @@ class MemberSeeder extends Seeder
             ]);
 
             // Simpanan pokok (sekali saat masuk)
-            SavingsTransaction::create([
+            $simpanan->catat([
                 'member_id' => $members[$i]->id,
                 'jenis' => 'pokok',
                 'jumlah' => $simpananPokok,
                 'tanggal' => $tanggalMasuk->toDateString(),
                 'keterangan' => 'Setoran simpanan pokok',
-                'created_by' => $kasir?->id,
-            ]);
+            ], $kasir?->id);
 
             // Simpanan wajib bulanan (maksimal 12 bulan terakhir agar data ringkas)
             $mulaiWajib = $tanggalMasuk->copy()->startOfMonth();
@@ -128,39 +128,46 @@ class MemberSeeder extends Seeder
 
             $bulan = $mulaiWajib->copy();
             while ($bulan->lte($akhirWajib)) {
-                SavingsTransaction::create([
+                $simpanan->catat([
                     'member_id' => $members[$i]->id,
                     'jenis' => 'wajib',
                     'jumlah' => $simpananWajib,
-                    'tanggal' => $bulan->copy()->day(10)->toDateString(),
-                    'keterangan' => 'Simpanan wajib '.$bulan->format('m/Y'),
-                    'created_by' => $bendahara?->id,
-                ]);
+                    'tanggal' => $bulan->copy()->day(min(10, $bulan->daysInMonth))->toDateString(),
+                    'keterangan' => 'Simpanan wajib '.bulan_tahun_indo($bulan),
+                ], $bendahara?->id);
                 $bulan->addMonth();
             }
 
-            // Sesekali simpanan sukarela
-            if ($status === 'aktif' && $i > 0 && $i % 5 === 0) {
-                SavingsTransaction::create([
+            // Sebagian anggota aktif memiliki simpanan sukarela
+            if ($status === 'aktif' && $i > 0 && $i % 4 === 0) {
+                $simpanan->catat([
                     'member_id' => $members[$i]->id,
                     'jenis' => 'sukarela',
-                    'jumlah' => 50000 * (1 + ($i % 4)),
+                    'jumlah' => 150000 + (($i % 3) * 50000),
                     'tanggal' => now()->subMonths(2)->day(15)->toDateString(),
-                    'keterangan' => 'Setoran simpanan sukarela',
-                    'created_by' => $kasir?->id,
-                ]);
+                    'keterangan' => 'Setoran tunai simpanan sukarela',
+                ], $kasir?->id);
             }
 
-            // Sesekali penarikan
+            // Sebagian anggota aktif memiliki simpanan sukarela dan pernah menariknya
             if ($status === 'aktif' && $i > 0 && $i % 9 === 0) {
-                SavingsTransaction::create([
+                if ($i % 4 !== 0) {
+                    $simpanan->catat([
+                        'member_id' => $members[$i]->id,
+                        'jenis' => 'sukarela',
+                        'jumlah' => 100000,
+                        'tanggal' => now()->subMonths(3)->day(12)->toDateString(),
+                        'keterangan' => 'Setoran tunai simpanan sukarela',
+                    ], $kasir?->id);
+                }
+
+                $simpanan->catat([
                     'member_id' => $members[$i]->id,
                     'jenis' => 'penarikan',
-                    'jumlah' => 100000,
+                    'jumlah' => 75000,
                     'tanggal' => now()->subMonth()->day(18)->toDateString(),
                     'keterangan' => 'Penarikan simpanan sukarela',
-                    'created_by' => $kasir?->id,
-                ]);
+                ], $kasir?->id);
             }
         }
 
@@ -218,6 +225,7 @@ class MemberSeeder extends Seeder
         $contoh = $members[8] ?? null;
 
         $catatan = [
+            ['catat_simpanan', 'Mencatat simpanan wajib massal 42 transaksi, total Rp 840.000 (0 dilewati)', $bendaharaId, now()->subHours(5)],
             ['login', 'Masuk ke aplikasi', $adminId, now()->subHour()],
             ['tambah_anggota', 'Menambah anggota '.($terakhir?->nama ?? 'Anggota').' ('.($terakhir?->nomor_anggota ?? '-').')', $pengurusId, now()->subHours(2)],
             ['login', 'Masuk ke aplikasi', $bendaharaId, now()->subHours(4)],
