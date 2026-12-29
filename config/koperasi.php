@@ -40,7 +40,9 @@ return [
         'simpanan_pokok' => '100000',
         'simpanan_wajib' => '20000',
         'bunga_pinjaman_default' => '12',
+        'denda_keterlambatan_tipe' => 'persen',
         'denda_keterlambatan_persen' => '1',
+        'denda_keterlambatan_nominal' => '2000',
 
         // Tampilan
         'tema' => 'krem',
@@ -63,7 +65,7 @@ return [
         ],
         'tarif' => [
             'judul' => 'Tarif & Ketentuan Simpan Pinjam',
-            'kolom' => ['simpanan_pokok', 'simpanan_wajib', 'bunga_pinjaman_default', 'denda_keterlambatan_persen'],
+            'kolom' => ['simpanan_pokok', 'simpanan_wajib', 'bunga_pinjaman_default', 'denda_keterlambatan_tipe', 'denda_keterlambatan_persen', 'denda_keterlambatan_nominal'],
         ],
         'dokumen' => [
             'judul' => 'Logo, Kop Surat & QRIS',

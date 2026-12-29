@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\Loan;
+use App\Models\LoanInstallment;
+use App\Models\LoanPayment;
 use App\Models\Member;
 use App\Models\SavingsTransaction;
 use App\Models\User;
@@ -80,8 +82,26 @@ class SeederTest extends TestCase
         }
         $this->assertSame($layanan->totalSaldoSemua(), collect(Member::all())->sum(fn ($m) => $layanan->saldoMember($m)['total']));
 
-        $this->assertGreaterThan(5, Loan::count());
-        $this->assertGreaterThan(0, Loan::where('status', 'berjalan')->count());
+        // Pinjaman demo: status beragam dan memakai nomor otomatis.
+        $this->assertGreaterThanOrEqual(8, Loan::count());
+        $this->assertSame(1, Loan::where('status', 'lunas')->count());
+        $this->assertGreaterThanOrEqual(3, Loan::where('status', 'berjalan')->count());
+        $this->assertSame(1, Loan::where('status', 'diajukan')->count());
+        $this->assertSame(1, Loan::where('status', 'diperiksa')->count());
+        $this->assertSame(1, Loan::where('status', 'ditolak')->count());
+        $this->assertSame(1, Loan::where('jenis_bunga', 'efektif')->count());
+
+        foreach (Loan::pluck('nomor_pinjaman') as $nomor) {
+            $this->assertMatchesRegularExpression('/^PIN-\\d{4}-\\d{4}$/', (string) $nomor);
+        }
+        foreach (LoanPayment::pluck('nomor_kwitansi') as $nomor) {
+            $this->assertMatchesRegularExpression('/^BYR-\\d{4}-\\d{6}$/', (string) $nomor);
+        }
+
+        // Pinjaman berjalan memiliki jadwal angsuran; ada pembayaran sah dan angsuran menunggak.
+        $this->assertSame(12, LoanInstallment::where('loan_id', Loan::where('status', 'berjalan')->firstOrFail()->id)->count());
+        $this->assertGreaterThan(0, LoanPayment::where('status', 'sah')->count());
+        $this->assertGreaterThan(0, LoanInstallment::where('status', 'terlambat')->count());
         $this->assertDatabaseHas('activity_logs', ['aksi' => 'ubah_pengaturan']);
     }
 }

@@ -48,7 +48,9 @@ class SettingController extends Controller
             'simpanan_pokok' => ['required', 'numeric', 'min:0', 'max:999999999999'],
             'simpanan_wajib' => ['required', 'numeric', 'min:0', 'max:999999999999'],
             'bunga_pinjaman_default' => ['required', 'numeric', 'min:0', 'max:100'],
+            'denda_keterlambatan_tipe' => ['nullable', Rule::in(['persen', 'nominal'])],
             'denda_keterlambatan_persen' => ['required', 'numeric', 'min:0', 'max:100'],
+            'denda_keterlambatan_nominal' => ['nullable', 'numeric', 'min:0', 'max:1000000000'],
 
             'tema' => ['required', Rule::in(array_keys(config('koperasi.tema')))],
             'warna_aksen' => ['required', Rule::in(array_keys(config('koperasi.aksen')))],
@@ -77,6 +79,9 @@ class SettingController extends Controller
             'denda_keterlambatan_persen.numeric' => 'Denda keterlambatan harus berupa angka.',
             'denda_keterlambatan_persen.min' => 'Denda keterlambatan tidak boleh negatif.',
             'denda_keterlambatan_persen.max' => 'Denda keterlambatan maksimal 100 persen.',
+            'denda_keterlambatan_tipe.in' => 'Cara hitung denda tidak dikenal.',
+            'denda_keterlambatan_nominal.numeric' => 'Denda nominal harus berupa angka.',
+            'denda_keterlambatan_nominal.min' => 'Denda nominal tidak boleh negatif.',
             'tema.in' => 'Pilihan tema tidak dikenal.',
             'warna_aksen.in' => 'Pilihan warna aksen tidak dikenal.',
             'logo.image' => 'Logo harus berupa gambar.',
@@ -95,6 +100,8 @@ class SettingController extends Controller
             'simpanan_wajib' => 'simpanan wajib',
             'bunga_pinjaman_default' => 'bunga pinjaman default',
             'denda_keterlambatan_persen' => 'denda keterlambatan',
+            'denda_keterlambatan_tipe' => 'cara hitung denda',
+            'denda_keterlambatan_nominal' => 'denda nominal',
             'warna_aksen' => 'warna aksen',
             'kop_surat' => 'kop surat',
         ]);

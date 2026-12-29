@@ -2,9 +2,9 @@
 
 namespace Database\Seeders;
 
-use App\Models\Loan;
 use App\Models\Member;
 use App\Models\User;
+use App\Services\LoanService;
 use App\Services\MemberNumberGenerator;
 use App\Services\SavingsService;
 use App\Support\ActivityLogger;
@@ -23,6 +23,7 @@ class MemberSeeder extends Seeder
         $pengurus = User::where('username', 'pengurus')->first();
         $kasir = User::where('username', 'kasir')->first();
         $bendahara = User::where('username', 'bendahara')->first();
+        $ketua = User::where('username', 'ketua')->first();
         $admin = User::where('username', 'admin')->first();
 
         $generator = app(MemberNumberGenerator::class);
@@ -171,48 +172,147 @@ class MemberSeeder extends Seeder
             }
         }
 
-        $this->seedPinjaman($members, $bendahara?->id, $kasir?->id);
+        $this->seedPinjaman($members, $bendahara?->id, $kasir?->id, $ketua?->id);
         $this->seedAktivitas($members, $admin?->id, $pengurus?->id, $bendahara?->id, $kasir?->id);
     }
 
     /**
+     * Pinjaman demo dengan status berbeda: berjalan normal, berjalan menunggak,
+     * bunga efektif, lunas, diajukan, diperiksa, dan ditolak. Semua lewat LoanService.
+     *
      * @param  array<int, Member>  $members
      */
-    protected function seedPinjaman(array $members, ?int $bendaharaId, ?int $kasirId): void
+    protected function seedPinjaman(array $members, ?int $bendaharaId, ?int $kasirId, ?int $ketuaId): void
     {
-        $pokokList = [2000000, 3000000, 5000000, 1500000, 4000000, 2500000, 6000000, 3500000];
-        $tenorList = [6, 12, 12, 18, 24, 10, 12, 24];
+        $layanan = app(LoanService::class);
         $keperluan = [
             'Modal usaha', 'Biaya pendidikan anak', 'Renovasi rumah', 'Pembelian sepeda motor',
-            'Biaya pengobatan', 'Tambahan modal dagang', 'Biaya panen',
+            'Biaya pengobatan', 'Tambahan modal dagang', 'Biaya panen', 'Modal ternak kambing',
         ];
         $bunga = (float) Pengaturan::angka('bunga_pinjaman_default');
+        $petugas = $bendaharaId ?? $kasirId ?? $ketuaId;
+        $pengaju = $kasirId ?? $petugas;
+        if (! $petugas || ! $pengaju) {
+            return;
+        }
 
-        $n = 0;
-        foreach ($members as $i => $member) {
-            if ($i % 3 !== 0 || $member->status !== 'aktif') {
-                continue;
-            }
+        $aktif = array_values(array_filter($members, fn (Member $m) => $m->status === 'aktif'));
+        if (count($aktif) < 8) {
+            return;
+        }
 
-            $pokok = (float) $pokokList[$n % count($pokokList)];
-            $tanggalAkad = now()->startOfMonth()->subMonths(5 - ($n % 6))->day(5 + ($n % 10));
-            $lunas = $n % 5 === 4;
-            $porsiSisa = 0.35 + (($n % 4) * 0.15); // 0.35 sampai 0.80
+        $tanggal = fn (int $bulanLalu, int $hari = 5) => now()->startOfMonth()->subMonths($bulanLalu)->day($hari)->startOfDay();
 
-            Loan::create([
-                'member_id' => $member->id,
-                'nomor_pinjaman' => 'PIN-'.$tanggalAkad->year.'-'.str_pad((string) ($n + 1), 4, '0', STR_PAD_LEFT),
-                'pokok' => $pokok,
-                'bunga_persen' => $bunga,
-                'tenor_bulan' => $tenorList[$n % count($tenorList)],
-                'sisa_pokok' => $lunas ? 0 : round($pokok * $porsiSisa, -4),
-                'status' => $lunas ? 'lunas' : 'berjalan',
-                'tanggal_akad' => $tanggalAkad->toDateString(),
-                'keterangan' => $keperluan[$n % count($keperluan)],
-                'created_by' => $n % 2 === 0 ? $bendaharaId : $kasirId,
-            ]);
+        // 1) Berjalan normal, bunga flat, 3 angsuran pertama sudah lunas.
+        $this->buatPinjamanDemo($layanan, $aktif[0], [
+            'pokok' => 3000000, 'tenor_bulan' => 12, 'jenis_bunga' => 'flat',
+            'tujuan' => $keperluan[0], 'agunan' => 'BPKB sepeda motor',
+            'mulai' => $tanggal(4), 'bayar_ke' => 3,
+            'diajukan' => $tanggal(4, 1), 'petugas' => $petugas, 'pengaju' => $pengaju, 'bendahara' => $bendaharaId, 'ketua' => $ketuaId,
+        ], $bunga);
 
-            $n++;
+        // 2) Berjalan dengan tunggakan: baru bayar 2 angsuran, sisanya lewat jatuh tempo.
+        $this->buatPinjamanDemo($layanan, $aktif[1], [
+            'pokok' => 5000000, 'tenor_bulan' => 12, 'jenis_bunga' => 'flat',
+            'tujuan' => $keperluan[1], 'agunan' => 'Sertifikat tanah',
+            'mulai' => $tanggal(5), 'bayar_ke' => 2,
+            'diajukan' => $tanggal(5, 1), 'petugas' => $petugas, 'pengaju' => $pengaju, 'bendahara' => $bendaharaId, 'ketua' => $ketuaId,
+        ], $bunga);
+
+        // 3) Berjalan dengan bunga efektif (menurun), 2 angsuran lunas.
+        $this->buatPinjamanDemo($layanan, $aktif[2], [
+            'pokok' => 4000000, 'tenor_bulan' => 12, 'jenis_bunga' => 'efektif',
+            'tujuan' => $keperluan[2], 'agunan' => 'Sertifikat rumah',
+            'mulai' => $tanggal(3), 'bayar_ke' => 2,
+            'diajukan' => $tanggal(3, 1), 'petugas' => $petugas, 'pengaju' => $pengaju, 'bendahara' => $bendaharaId, 'ketua' => $ketuaId,
+        ], $bunga);
+
+        // 4) Lunas: tenor 6 bulan, semua angsuran sudah dibayar.
+        $this->buatPinjamanDemo($layanan, $aktif[3], [
+            'pokok' => 2000000, 'tenor_bulan' => 6, 'jenis_bunga' => 'flat',
+            'tujuan' => $keperluan[3], 'agunan' => null,
+            'mulai' => $tanggal(7), 'bayar_ke' => 6,
+            'diajukan' => $tanggal(7, 1), 'petugas' => $petugas, 'pengaju' => $pengaju, 'bendahara' => $bendaharaId, 'ketua' => $ketuaId,
+        ], $bunga);
+
+        // 5) Berjalan normal dengan sebagian pembayaran di angsuran pertama.
+        $this->buatPinjamanDemo($layanan, $aktif[4], [
+            'pokok' => 1500000, 'tenor_bulan' => 10, 'jenis_bunga' => 'flat',
+            'tujuan' => $keperluan[4], 'agunan' => null,
+            'mulai' => $tanggal(2), 'bayar_ke' => 1,
+            'diajukan' => $tanggal(2, 1), 'petugas' => $petugas, 'pengaju' => $pengaju, 'bendahara' => $bendaharaId, 'ketua' => $ketuaId,
+        ], $bunga);
+
+        // 6) Pengajuan baru, belum diperiksa.
+        $layanan->ajukan([
+            'member_id' => $aktif[5]->id, 'pokok' => 2500000, 'tenor_bulan' => 12,
+            'jenis_bunga' => 'flat', 'bunga_persen' => $bunga,
+            'tanggal_pengajuan' => now()->subDays(2)->toDateString(),
+            'tujuan' => $keperluan[5], 'agunan' => null,
+            'keterangan' => 'Menunggu pemeriksaan bendahara',
+        ], $pengaju);
+
+        // 7) Pengajuan sudah diperiksa bendahara, menunggu keputusan ketua.
+        $diperiksa = $layanan->ajukan([
+            'member_id' => $aktif[6]->id, 'pokok' => 3500000, 'tenor_bulan' => 18,
+            'jenis_bunga' => 'flat', 'bunga_persen' => $bunga,
+            'tanggal_pengajuan' => now()->subDay()->toDateString(),
+            'tujuan' => $keperluan[6], 'agunan' => 'BPKB mobil',
+        ], $pengaju);
+        if ($bendaharaId) {
+            $layanan->periksa($diperiksa, $bendaharaId, 'Data dan agunan sudah sesuai.');
+        }
+
+        // 8) Pengajuan ditolak ketua dengan alasan.
+        $ditolak = $layanan->ajukan([
+            'member_id' => $aktif[7]->id, 'pokok' => 6000000, 'tenor_bulan' => 24,
+            'jenis_bunga' => 'flat', 'bunga_persen' => $bunga,
+            'tanggal_pengajuan' => now()->subDays(4)->toDateString(),
+            'tujuan' => $keperluan[7], 'agunan' => null,
+        ], $pengaju);
+        if ($bendaharaId) {
+            $layanan->periksa($ditolak, $bendaharaId);
+        }
+        if ($ketuaId) {
+            $layanan->tolak($ditolak, 'Kemampuan angsuran belum memadai.', $ketuaId);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $opsi
+     */
+    protected function buatPinjamanDemo(LoanService $layanan, Member $member, array $opsi, float $bunga): void
+    {
+        $pinjaman = $layanan->ajukan([
+            'member_id' => $member->id,
+            'pokok' => $opsi['pokok'],
+            'tenor_bulan' => $opsi['tenor_bulan'],
+            'jenis_bunga' => $opsi['jenis_bunga'],
+            'bunga_persen' => $bunga,
+            'tanggal_pengajuan' => $opsi['diajukan']->toDateString(),
+            'tujuan' => $opsi['tujuan'],
+            'agunan' => $opsi['agunan'],
+        ], $opsi['pengaju']);
+
+        if ($opsi['bendahara']) {
+            $layanan->periksa($pinjaman, $opsi['bendahara']);
+        }
+        if (! $opsi['ketua']) {
+            return;
+        }
+
+        $pinjaman = $layanan->setujui($pinjaman, $opsi['mulai'], $opsi['ketua']);
+        $jadwal = $pinjaman->installments()->get();
+
+        for ($k = 0; $k < (int) $opsi['bayar_ke'] && $k < $jadwal->count(); $k++) {
+            $ins = $jadwal[$k];
+            $tanggalBayar = Carbon::parse($ins->tanggal_jatuh_tempo)->toDateString();
+            $layanan->catatPembayaran($pinjaman, [
+                'jenis' => 'angsuran',
+                'tanggal_bayar' => $tanggalBayar,
+                'jumlah' => (float) $ins->total,
+                'keterangan' => 'Angsuran ke-'.$ins->ke.' dibayar tunai',
+            ], $opsi['petugas']);
         }
     }
 

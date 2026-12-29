@@ -18,6 +18,11 @@
                     <x-icon name="savings" /> Buku Simpanan
                 </a>
             @endcan
+            @can('loans.view')
+                <a href="{{ route('loans.index', ['anggota' => $anggota->nomor_anggota]) }}" class="btn btn--ghost">
+                    <x-icon name="loans" /> Pinjaman Anggota
+                </a>
+            @endcan
             @can('savings.manage')
                 <a href="{{ route('savings.create', ['member_id' => $anggota->id]) }}" class="btn btn--ghost">
                     <x-icon name="plus" /> Catat Simpanan
@@ -139,7 +144,7 @@
         <div class="card__head">
             <div>
                 <h2>Riwayat Pinjaman</h2>
-                <p>Data pinjaman anggota. Pencatatan angsuran tersedia di potongan berikutnya.</p>
+                <p>Data pinjaman anggota. Klik nomor pinjaman untuk membuka detail, jadwal angsuran, dan pembayaran.</p>
             </div>
         </div>
 
@@ -163,7 +168,13 @@
                     <tbody>
                         @foreach ($pinjaman as $p)
                             <tr>
-                                <td><strong>{{ $p->nomor_pinjaman }}</strong></td>
+                                <td>
+                                    @can('loans.view')
+                                        <a href="{{ route('loans.show', $p) }}"><strong>{{ $p->nomor_pinjaman }}</strong></a>
+                                    @else
+                                        <strong>{{ $p->nomor_pinjaman }}</strong>
+                                    @endcan
+                                </td>
                                 <td>{{ tanggal_indo($p->tanggal_akad) }}</td>
                                 <td class="num">{{ rupiah($p->pokok) }}</td>
                                 <td class="num">{{ rupiah($p->sisa_pokok) }}</td>

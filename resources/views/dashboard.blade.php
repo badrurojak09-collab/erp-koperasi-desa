@@ -18,6 +18,12 @@
         'ajukan_koreksi' => 'edit',
         'setujui_koreksi' => 'check-circle',
         'tolak_koreksi' => 'alert',
+        'ajukan_pinjaman' => 'loans',
+        'periksa_pinjaman' => 'edit',
+        'setujui_pinjaman' => 'check-circle',
+        'tolak_pinjaman' => 'alert',
+        'catat_pembayaran' => 'savings',
+        'batalkan_pembayaran' => 'alert',
         'ubah_pengaturan' => 'settings',
         'tambah_pengguna' => 'user',
         'ubah_pengguna' => 'user',
@@ -41,6 +47,11 @@
             @can('savings.manage')
                 <a href="{{ route('savings.create') }}" class="btn btn--ghost">
                     <x-icon name="savings" /> Catat Simpanan
+                </a>
+            @endcan
+            @can('loans.manage')
+                <a href="{{ route('loans.create') }}" class="btn btn--ghost">
+                    <x-icon name="loans" /> Ajukan Pinjaman
                 </a>
             @endcan
             @can('members.create')
@@ -82,6 +93,7 @@
             <div class="stat__value">{{ angka($pinjamanBerjalan) }} <span style="font-size: 14px; font-family: var(--font-sans); font-weight: 500; color: var(--muted);">akad</span></div>
             <div class="stat__meta">
                 Sisa pokok: <strong style="color: var(--ink);">{{ rupiah($sisaPinjaman) }}</strong>
+                &middot; Tunggakan: <strong style="color: var(--danger);">{{ rupiah($tunggakanPinjaman) }}</strong>
             </div>
         </div>
 
@@ -91,7 +103,7 @@
                 <span class="stat__icon stat__icon--gold"><x-icon name="reports" /></span>
             </div>
             <div class="stat__value stat__value--sm">{{ rupiah($totalPinjaman) }}</div>
-            <div class="stat__meta">Akumulasi seluruh akad pinjaman</div>
+            <div class="stat__meta">Akumulasi pinjaman berjalan dan lunas &middot; {{ angka($pengajuanPinjaman) }} pengajuan menunggu</div>
         </div>
     </div>
 
@@ -233,7 +245,14 @@
                     </div>
                     <div>
                         <dt>Bunga Pinjaman / Denda</dt>
-                        <dd>{{ angka($koperasi['bunga_pinjaman_default'], 2) }}% per tahun / {{ angka($koperasi['denda_keterlambatan_persen'], 2) }}% per bulan</dd>
+                        <dd>
+                            {{ angka($koperasi['bunga_pinjaman_default'], 2) }}% per tahun /
+                            @if (($koperasi['denda_keterlambatan_tipe'] ?? 'persen') === 'nominal')
+                                {{ rupiah($koperasi['denda_keterlambatan_nominal'] ?? 0) }} per hari
+                            @else
+                                {{ angka($koperasi['denda_keterlambatan_persen'], 2) }}% per bulan
+                            @endif
+                        </dd>
                     </div>
                 </dl>
             </div>

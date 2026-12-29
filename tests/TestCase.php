@@ -122,7 +122,9 @@ abstract class TestCase extends BaseTestCase
             'simpanan_pokok' => '100000',
             'simpanan_wajib' => '20000',
             'bunga_pinjaman_default' => '12',
+            'denda_keterlambatan_tipe' => 'persen',
             'denda_keterlambatan_persen' => '1',
+            'denda_keterlambatan_nominal' => '2000',
             'tema' => 'krem',
             'warna_aksen' => 'hutan',
         ], $ubah);

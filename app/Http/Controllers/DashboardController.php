@@ -6,12 +6,15 @@ use App\Models\ActivityLog;
 use App\Models\Loan;
 use App\Models\Member;
 use App\Models\SavingsTransaction;
+use App\Services\LoanService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
+    public function __construct(protected LoanService $pinjaman) {}
+
     public function index(): View
     {
         $totalAnggota = Member::count();
@@ -28,7 +31,8 @@ class DashboardController extends Controller
 
         $pinjamanBerjalan = Loan::berjalan()->count();
         $sisaPinjaman = (float) Loan::berjalan()->sum('sisa_pokok');
-        $totalPinjaman = (float) Loan::sum('pokok');
+        $totalPinjaman = (float) Loan::query()->whereIn('status', ['berjalan', 'lunas'])->sum('pokok');
+        $ringkasanPinjaman = $this->pinjaman->ringkasan();
 
         // Grafik 6 bulan terakhir: simpanan bersih vs pinjaman dicairkan.
         $bulanLabel = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -45,7 +49,9 @@ class DashboardController extends Controller
                 ->selectRaw("COALESCE(SUM(CASE WHEN jenis = 'penarikan' THEN -jumlah ELSE jumlah END), 0) AS total")
                 ->value('total');
 
-            $pinjaman = (float) Loan::whereBetween('tanggal_akad', [$awal->toDateString(), $akhir->toDateString()])
+            $pinjaman = (float) Loan::query()
+                ->whereIn('status', ['berjalan', 'lunas'])
+                ->whereBetween('tanggal_akad', [$awal->toDateString(), $akhir->toDateString()])
                 ->sum('pokok');
 
             $nilaiMaks = max($nilaiMaks, $simpanan, $pinjaman);
@@ -80,6 +86,9 @@ class DashboardController extends Controller
             'pinjamanBerjalan' => $pinjamanBerjalan,
             'sisaPinjaman' => $sisaPinjaman,
             'totalPinjaman' => $totalPinjaman,
+            'tunggakanPinjaman' => $ringkasanPinjaman['tunggakan'],
+            'jatuhTempoPinjaman' => $ringkasanPinjaman['jatuh_tempo_bulan_ini'],
+            'pengajuanPinjaman' => $ringkasanPinjaman['pengajuan_menunggu'],
             'grafik' => $grafik,
             'nilaiMaks' => $nilaiMaks,
             'aktivitas' => $aktivitas,

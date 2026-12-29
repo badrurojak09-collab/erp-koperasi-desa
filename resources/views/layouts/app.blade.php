@@ -54,17 +54,22 @@
                 @endcan
 
                 @php
-                    $menuOperasional = collect(config('akses.modul', []))->only(['pinjaman']);
+                    $menuOperasional = collect(config('akses.modul', []))->only([]);
                     $menuKeuangan = collect(config('akses.modul', []))->only(['kas-akuntansi']);
                     $menuUsaha = collect(config('akses.modul', []))->only(['unit-usaha']);
                     $menuLaporan = collect(config('akses.modul', []))->only(['laporan']);
                 @endphp
 
-                @if (auth()->user()->hasPermission('savings.view') || $menuOperasional->contains(fn ($d) => auth()->user()->hasPermission($d['izin'])))
+                @if (auth()->user()->hasPermission('savings.view') || auth()->user()->hasPermission('loans.view') || $menuOperasional->contains(fn ($d) => auth()->user()->hasPermission($d['izin'])))
                     <div class="nav-label">Simpan Pinjam</div>
                     @can('savings.view')
                         <a href="{{ route('savings.index') }}" class="nav-link {{ request()->routeIs('savings.*') ? 'is-active' : '' }}">
                             <x-icon name="savings" /> Simpanan
+                        </a>
+                    @endcan
+                    @can('loans.view')
+                        <a href="{{ route('loans.index') }}" class="nav-link {{ request()->routeIs('loans.*') ? 'is-active' : '' }}">
+                            <x-icon name="loans" /> Pinjaman
                         </a>
                     @endcan
                     @foreach ($menuOperasional as $slug => $definisi)

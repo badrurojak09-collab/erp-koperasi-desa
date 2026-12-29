@@ -3,6 +3,8 @@
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\LoanController;
+use App\Http\Controllers\LoanPaymentController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\ModuleController;
 use App\Http\Controllers\SavingsController;
@@ -67,6 +69,41 @@ Route::middleware('auth')->group(function () {
         Route::middleware('permission:savings.approve')->group(function () {
             Route::post('/koreksi/{correction}/setujui', [SavingsCorrectionController::class, 'approve'])->name('corrections.approve');
             Route::post('/koreksi/{correction}/tolak', [SavingsCorrectionController::class, 'reject'])->name('corrections.reject');
+        });
+    });
+
+    // Modul pinjaman
+    Route::prefix('pinjaman')->name('loans.')->group(function () {
+        Route::middleware('permission:loans.view')->group(function () {
+            Route::get('/', [LoanController::class, 'index'])->name('index');
+            Route::get('/angsuran', [LoanController::class, 'installments'])->name('installments');
+            Route::get('/simulasi', [LoanController::class, 'simulasi'])->name('simulasi');
+            Route::get('/pembayaran/{payment}/kwitansi', [LoanPaymentController::class, 'kwitansi'])->name('payment.kwitansi');
+        });
+
+        Route::middleware('permission:loans.manage')->group(function () {
+            Route::get('/ajukan', [LoanController::class, 'create'])->name('create');
+            Route::post('/', [LoanController::class, 'store'])->name('store');
+            Route::get('/{loan}/bayar', [LoanPaymentController::class, 'create'])->name('payment.create');
+            Route::post('/{loan}/bayar', [LoanPaymentController::class, 'store'])->name('payment.store');
+        });
+
+        Route::middleware('permission:loans.view')->group(function () {
+            Route::get('/{loan}/kartu', [LoanController::class, 'kartu'])->name('kartu');
+            Route::get('/{loan}', [LoanController::class, 'show'])->name('show');
+        });
+
+        Route::middleware('permission:loans.review')->group(function () {
+            Route::post('/{loan}/periksa', [LoanController::class, 'periksa'])->name('periksa');
+        });
+
+        Route::middleware('permission:loans.approve')->group(function () {
+            Route::post('/{loan}/setujui', [LoanController::class, 'setujui'])->name('setujui');
+            Route::post('/{loan}/tolak', [LoanController::class, 'tolak'])->name('tolak');
+        });
+
+        Route::middleware('permission:loans.correct')->group(function () {
+            Route::post('/pembayaran/{payment}/batalkan', [LoanPaymentController::class, 'batalkan'])->name('payment.batalkan');
         });
     });
 

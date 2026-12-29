@@ -2215,3 +2215,72 @@ fieldset[disabled] {
         grid-template-columns: 1fr;
     }
 }
+
+/* --------------------------------------------------------------------------
+   Modul pinjaman
+   -------------------------------------------------------------------------- */
+
+.badge--diajukan,
+.badge--diperiksa {
+    background: var(--warning-soft);
+    color: #7a5300;
+}
+
+.badge--belum {
+    background: var(--surface-2);
+    color: var(--muted);
+}
+
+.badge--terlambat {
+    background: var(--danger-soft);
+    color: #8e1f16;
+}
+
+.timeline {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.timeline__item {
+    display: flex;
+    gap: 10px;
+    font-size: 13.5px;
+}
+
+.timeline__dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--line);
+    margin-top: 4px;
+    flex: 0 0 12px;
+}
+
+.timeline__item.is-done .timeline__dot {
+    background: var(--success);
+}
+
+.timeline__item.is-danger .timeline__dot {
+    background: var(--danger);
+}
+
+.timeline__meta {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.grid--2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+@media (max-width: 960px) {
+    .grid--2 {
+        grid-template-columns: 1fr;
+    }
+}

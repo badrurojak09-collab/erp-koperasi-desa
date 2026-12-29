@@ -185,14 +185,35 @@
                         </div>
 
                         <div class="field">
-                            <label for="denda_keterlambatan_persen">Denda Keterlambatan</label>
+                            <label for="denda_keterlambatan_tipe">Cara Hitung Denda Keterlambatan</label>
+                            <select id="denda_keterlambatan_tipe" name="denda_keterlambatan_tipe" class="select @error('denda_keterlambatan_tipe') is-invalid @enderror">
+                                <option value="persen" @selected(old('denda_keterlambatan_tipe', $nilai('denda_keterlambatan_tipe')) === 'persen')>Persen dari angsuran (per bulan)</option>
+                                <option value="nominal" @selected(old('denda_keterlambatan_tipe', $nilai('denda_keterlambatan_tipe')) === 'nominal')>Nominal rupiah tetap per hari</option>
+                            </select>
+                            <span class="hint">Denda dihitung otomatis per hari lewat dari tanggal jatuh tempo angsuran.</span>
+                            @error('denda_keterlambatan_tipe') <span class="error-text">{{ $message }}</span> @enderror
+                        </div>
+
+                        <div class="field">
+                            <label for="denda_keterlambatan_persen">Denda Persen</label>
                             <div class="input-group">
                                 <input type="number" id="denda_keterlambatan_persen" name="denda_keterlambatan_persen" value="{{ $nilai('denda_keterlambatan_persen') }}"
                                        class="input @error('denda_keterlambatan_persen') is-invalid @enderror" min="0" max="100" step="0.01" required>
                                 <span class="input-group__addon">% per bulan</span>
                             </div>
-                            <span class="hint">Dikenakan atas angsuran yang terlambat dibayar.</span>
+                            <span class="hint">Dipakai bila cara hitung = Persen. Contoh: 1% per bulan dari angsuran, dihitung harian (1/30 per hari).</span>
                             @error('denda_keterlambatan_persen') <span class="error-text">{{ $message }}</span> @enderror
+                        </div>
+
+                        <div class="field">
+                            <label for="denda_keterlambatan_nominal">Denda Nominal per Hari</label>
+                            <div class="input-group">
+                                <input type="number" id="denda_keterlambatan_nominal" name="denda_keterlambatan_nominal" value="{{ old('denda_keterlambatan_nominal', $nilai('denda_keterlambatan_nominal')) }}"
+                                       class="input @error('denda_keterlambatan_nominal') is-invalid @enderror" min="0" step="500">
+                                <span class="input-group__addon">Rupiah / hari</span>
+                            </div>
+                            <span class="hint">Dipakai bila cara hitung = Nominal.</span>
+                            @error('denda_keterlambatan_nominal') <span class="error-text">{{ $message }}</span> @enderror
                         </div>
                     </div>
                 </div>

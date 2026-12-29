@@ -52,6 +52,9 @@ class RoleAccessTest extends TestCase
         $this->actingAs($pengawas)->get('/modul/laporan')->assertOk();
         $this->actingAs($pengawas)->get('/simpanan')->assertOk();
         $this->actingAs($pengawas)->get('/simpanan/koreksi')->assertOk();
+        $this->actingAs($pengawas)->get('/pinjaman')->assertOk();
+        $this->actingAs($pengawas)->get('/pinjaman/angsuran')->assertOk();
+        $this->actingAs($pengawas)->get('/pinjaman/simulasi')->assertOk();
         $this->actingAs($pengawas)->get('/anggota/ekspor?format=csv')->assertOk();
 
         // Tidak boleh menulis data
@@ -63,6 +66,7 @@ class RoleAccessTest extends TestCase
         $this->actingAs($pengawas)->get('/anggota/impor')->assertForbidden();
         $this->actingAs($pengawas)->get('/pengguna')->assertForbidden();
         $this->actingAs($pengawas)->get('/simpanan/baru')->assertForbidden();
+        $this->actingAs($pengawas)->get('/pinjaman/ajukan')->assertForbidden();
         $this->actingAs($pengawas)->get('/simpanan/wajib-massal')->assertForbidden();
         $this->actingAs($pengawas)->put('/pengaturan', $this->dataPengaturanValid())->assertForbidden();
 
@@ -102,8 +106,9 @@ class RoleAccessTest extends TestCase
         $this->actingAs($pengurus)->get('/pengguna')->assertForbidden();
         $this->actingAs($pengurus)->get('/pengguna/tambah')->assertForbidden();
 
-        // Pengurus boleh mencatat simpanan, tetapi tidak boleh mengajukan koreksi.
+        // Pengurus boleh mencatat simpanan dan mengajukan pinjaman, tetapi tidak memeriksa/menyetujui.
         $this->actingAs($pengurus)->get('/simpanan/baru')->assertOk();
+        $this->actingAs($pengurus)->get('/pinjaman/ajukan')->assertOk();
         $this->actingAs($pengurus)->get('/simpanan/wajib-massal')->assertOk();
         $this->actingAs($pengurus)->get('/simpanan?jenis=sukarela')->assertOk();
     }
@@ -149,7 +154,7 @@ class RoleAccessTest extends TestCase
         $this->actingAs($pengawas)->get('/modul/tidak-ada')->assertNotFound();
 
         $kasir = $this->pengguna('kasir');
-        $this->actingAs($kasir)->get('/modul/pinjaman')->assertOk();
+        $this->actingAs($kasir)->get('/modul/pinjaman')->assertNotFound();
         $this->actingAs($kasir)->get('/modul/unit-usaha')->assertForbidden();
         $this->actingAs($kasir)->get('/modul/simpanan')->assertNotFound();
     }
