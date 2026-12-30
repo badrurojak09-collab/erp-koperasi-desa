@@ -2,7 +2,7 @@
 
 Aplikasi web untuk **Koperasi Desa/Kelurahan** dan unit simpan pinjamnya. Dibangun dengan Laravel 13, PHP 8.3+ (siap untuk PHP 8.5 dan MySQL di cPanel), tampilan Blade + CSS murni (tanpa CDN, tanpa framework CSS berat), responsif untuk HP dan desktop, serta seluruh antarmuka berbahasa Indonesia.
 
-Ini adalah **potongan pertama sampai keempat**: fondasi aplikasi (login, peran, pengaturan, master anggota, impor/ekspor, dasbor), **modul Simpanan**, **modul Pinjaman**, **Kas & Akuntansi + SHU**, **Unit Usaha**, **Laporan & RAT**, dan **Manajemen Aset**. Semua menu modul sudah punya halaman nyata (tidak ada placeholder).
+Ini adalah **potongan pertama sampai kelima**: fondasi aplikasi (login, peran, pengaturan, master anggota, impor/ekspor, dasbor), **modul Simpanan**, **modul Pinjaman**, **Kas & Akuntansi + SHU**, **Unit Usaha**, **Laporan & RAT**, **Manajemen Aset**, **Modul UMKM**, serta **Riwayat Perjalanan Kendaraan dan Surat Jalan** di Manajemen Aset. Semua menu modul sudah punya halaman nyata (tidak ada placeholder).
 
 ## Fitur Potongan 1
 
@@ -14,7 +14,7 @@ Ini adalah **potongan pertama sampai keempat**: fondasi aplikasi (login, peran, 
 - **Dasbor**: jumlah anggota (aktif dan baru bulan ini), total simpanan, pinjaman berjalan beserta sisa pokok, total pinjaman disalurkan, grafik batang 6 bulan terakhir (SVG/CSS murni, tanpa library chart), aktivitas terbaru, anggota terbaru, dan ringkasan periode aktif.
 - **Seeder demo bebas Faker**: data koperasi desa yang wajar (6 pengguna untuk setiap peran, 48 anggota, simpanan pokok/wajib/sukarela/penarikan, pinjaman, aktivitas, pengaturan). Package `fakerphp/faker` tidak ada di `composer.json`.
 - **Menu modul siap isi**: pada potongan 1 menu modul berikutnya masih berupa placeholder; sejak potongan 4 semuanya sudah menjadi halaman nyata.
-- **Pengujian**: 123 test fitur (auth, akses peran, CRUD & nomor anggota, pengaturan, impor/ekspor, manajemen pengguna, dasbor, seeder, Simpanan, Pinjaman, Kas & Akuntansi + SHU, Unit Usaha, Laporan & RAT, Manajemen Aset).
+- **Pengujian**: 136 test fitur (auth, akses peran, CRUD & nomor anggota, pengaturan, impor/ekspor, manajemen pengguna, dasbor, seeder, Simpanan, Pinjaman, Kas & Akuntansi + SHU, Unit Usaha, Laporan & RAT, Manajemen Aset, UMKM, dan Riwayat Perjalanan Kendaraan).
 
 ## Fitur Potongan 2: Modul Simpanan
 
@@ -55,6 +55,29 @@ Ini adalah **potongan pertama sampai keempat**: fondasi aplikasi (login, peran, 
 - **Manajemen Aset**: kategori aset (umur ekonomis, metode garis lurus atau saldo menurun), aset tetap dengan nomor `AST-2026-0001` dan jurnal perolehan, penyusutan per periode yang **idempoten** (menjalankan ulang periode sama tidak membuat penyusutan/jurnal ganda; beban dibatasi sampai nilai sisa), mutasi perbaikan/pindah lokasi/disposal dengan jurnalnya, serta laporan aset berkop memakai layout cetak.
 - **Seeder demo bebas Faker**: COA + saldo awal 2022 + jurnal kas 2025/2026, tutup buku 2025, SHU 2025 final oleh ketua, 2 unit usaha dengan produk/penjualan/void/pembelian/setoran, 5 aset dengan penyusutan 3 periode, perbaikan, dan disposal. Semua jurnal seimbang dan neraca seimbang.
 
+## Fitur Potongan 5: Modul UMKM dan Riwayat Perjalanan Kendaraan
+
+### A. Modul UMKM (menu baru "UMKM")
+
+- **Master UMKM / pemasok**: nama UMKM, nama pemilik, alamat, desa, RT/RW, nomor HP, jenis usaha, keterangan, dan status aktif. Tambah, ubah, nonaktifkan/aktifkan, pencarian (nama UMKM, pemilik, desa, HP), serta filter jenis usaha dan status. UMKM nonaktif tetap menyimpan riwayat, tetapi tidak dapat dipilih untuk barang masuk baru.
+- **Barang masuk dari UMKM**: nomor otomatis `BM-2026-000001`, tanggal, pilih UMKM pemasok, dan beberapa barang sekaligus (nama barang, kategori, satuan, qty, harga modal, harga jual, subtotal dan total dihitung otomatis). Harga modal dan harga jual wajib > Rp 0, qty > 0, bayar langsung tidak boleh melebihi total. Nama barang yang sama digabung ke stok yang ada.
+- **Stok barang UMKM**: daftar barang dengan stok, **harga modal terakhir**, **harga modal rata-rata tertimbang**, harga jual, margin (Rp dan % dari modal rata-rata), nilai stok, filter pemasok/pencarian, ubah harga jual, dan **stok opname** (stok fisik, selisih, catatan, riwayat opname).
+- **Pembayaran ke pemasok UMKM**: bayar sebagian atau penuh per transaksi barang masuk (tanggal, jumlah, metode tunai/transfer, catatan). Nomor kwitansi otomatis `KWT-2026-000001`. Sisa utang dihitung otomatis **per transaksi dan per UMKM**, pembayaran **melebihi sisa ditolak**, transaksi lunas tidak dapat dibayar lagi, dan status tampil sebagai *Belum Bayar / Sebagian / Lunas*. Riwayat pembayaran dan daftar sisa utang ada di menu Pembayaran Pemasok.
+- **Cetak dokumen berkop** (layout cetak yang sama, kop dari Pengaturan, cetak browser ke PDF): **Tanda Terima Barang Masuk** dari UMKM (nomor, tanggal, data UMKM, rincian barang, qty, harga, total, terbilang, status bayar, tanda tangan Penerima Koperasi dan Penyerah UMKM) dan **Kwitansi Pembayaran Pemasok UMKM** (nomor kwitansi, sudah terima dari koperasi, diterima oleh UMKM, jumlah angka dan huruf, untuk pembayaran barang masuk nomor X, rincian total/dibayar/sisa, tempat & tanggal, tanda tangan Penerima UMKM dan Bendahara Koperasi).
+- **Laporan UMKM**: daftar UMKM, rekap barang masuk per periode, rekap utang per UMKM, dan riwayat pembayaran ke pemasok, dengan filter periode dan UMKM serta cetak berkop.
+- **Jurnal otomatis**: barang masuk mendebit **Persediaan** sebesar total, mengkredit **Kas/Bank** untuk bayar langsung (tunai/transfer), dan mengkredit **Utang Usaha** untuk sisanya. Pembayaran ke pemasok mendebit **Utang Usaha** dan mengkredit **Kas/Bank**. Memakai akun standar yang sudah ada (30 akun), sehingga tidak ada akun baru yang perlu ditambah; jurnal tetap seimbang.
+- **Hak akses**: bendahara dan super_admin kelola semua (master UMKM, harga jual, stok opname, barang masuk, pembayaran); kasir dan pengurus boleh melihat serta menambah barang masuk; ketua dan pengawas melihat serta mencetak laporan UMKM.
+- **Seeder demo bebas Faker**: 10 UMKM (9 aktif, 1 nonaktif), 22 barang, 6 transaksi barang masuk dengan status lunas, sebagian, dan belum bayar beserta kwitansi pembayarannya.
+
+### B. Riwayat Perjalanan Kendaraan dan Surat Jalan (Manajemen Aset)
+
+- **Catat perjalanan** untuk aset aktif (kategori kendaraan ditandai pada pilihan; kolom baru **Merek/Tipe** dan **Nomor Polisi** di aset): nomor surat jalan otomatis `SJ-2026-000001`, tanggal & jam keluar, tanggal & jam kembali (opsional bila masih di jalan), tujuan (kota/tempat), tujuan penggunaan/keperluan (wajib), driver (pilih dari daftar pengguna atau tulis manual), KM sebelum berangkat, KM setelah sampai, biaya bahan bakar/lain-lain, keterangan, nama ketua (default dari Pengaturan) dan manager. **KM setelah sampai lebih kecil dari KM berangkat ditolak**; jarak tempuh dihitung otomatis bila kedua KM terisi.
+- **Riwayat perjalanan**: daftar semua perjalanan dengan filter kendaraan, driver, tanggal, dan status (*Di Jalan / Selesai*), ringkasan jumlah perjalanan, yang masih di jalan, total jarak, dan total biaya. Perjalanan yang masih berstatus *di jalan* dapat **dilengkapi** dengan tanggal kembali, jam kembali, KM setelah sampai, biaya, dan keterangan.
+- **Detail kendaraan**: halaman detail aset menampilkan ringkasan total jarak tempuh, perjalanan terakhir, dan tabel riwayat perjalanan kendaraan tersebut.
+- **Surat Jalan berkop** memakai layout cetak: nomor, tanggal, nama aset, merek/tipe, nomor polisi, kode aset, driver, tujuan, tujuan penggunaan, jam keluar, KM berangkat, keterangan, ringkasan status & jarak, serta blok tanda tangan tiga kolom: **Mengetahui, Ketua Koperasi** (nama ketua), **Manager**, dan **Driver**.
+- **Hak akses**: bendahara dan super_admin kelola semua; kasir dan pengurus boleh mencatat dan melengkapi perjalanan; ketua dan pengawas melihat riwayat dan mencetak surat jalan. Semua rute dilindungi middleware izin (`assets.trips.view`, `assets.trips.manage`).
+- **Seeder demo**: 4 perjalanan untuk sepeda motor operasional (3 selesai, 1 masih di jalan).
+
 ## Peran dan hak akses
 
 Diatur di `config/akses.php` dan dipakai oleh middleware `permission:`, Gate (`@can`), serta menu sidebar.
@@ -62,11 +85,11 @@ Diatur di `config/akses.php` dan dipakai oleh middleware `permission:`, Gate (`@
 | Peran | Ringkasan hak akses |
 | --- | --- |
 | Super Admin | Semua izin, termasuk manajemen pengguna, hapus anggota, dan pengaturan. |
-| Ketua | Lihat dasbor, anggota, simpanan, pinjaman, kas, unit usaha, laporan, pengguna, pengaturan; ubah pengaturan; **setujui/tolak koreksi & pembatalan simpanan**; **setujui/tolak pengajuan pinjaman**. |
-| Bendahara | Kelola simpanan (catat, wajib massal), **ajukan koreksi/pembatalan simpanan**, **periksa pengajuan pinjaman**, **ajukan & catat pembayaran pinjaman**, **batalkan/koreksi pembayaran pinjaman**, kas & akuntansi, pengaturan; lihat anggota dan laporan. |
-| Kasir | Tambah/ubah/impor/ekspor anggota, kelola simpanan (catat & wajib massal), **ajukan pinjaman dan catat pembayaran angsuran**, lihat kas & akuntansi, input kas masuk/keluar, kelola unit usaha (penjualan, pembelian, stok, setoran), lihat laporan & RAT. Tidak bisa jurnal manual, bagan akun, tutup buku, finalisasi SHU, void penjualan, atau manajemen aset. |
-| Pengurus (Operator) | Tambah/ubah/impor/ekspor anggota, kelola simpanan (catat & wajib massal), **ajukan pinjaman dan catat pembayaran angsuran**, kelola unit usaha, siapkan RAT, lihat laporan. Tidak bisa hapus anggota, memeriksa/menyetujui pinjaman, atau manajemen aset. |
-| Pengawas | Hanya lihat: dasbor, anggota, simpanan (termasuk buku simpanan & cetak bukti), pinjaman (termasuk jadwal angsuran, simulasi, kartu pinjaman & kwitansi), kas & akuntansi, unit usaha, manajemen aset, laporan & RAT, pengaturan (tanpa tombol ubah). |
+| Ketua | Lihat dasbor, anggota, simpanan, pinjaman, kas, unit usaha, laporan, pengguna, pengaturan; ubah pengaturan; **setujui/tolak koreksi & pembatalan simpanan**; **setujui/tolak pengajuan pinjaman**; lihat & cetak laporan UMKM serta riwayat perjalanan kendaraan/surat jalan. |
+| Bendahara | Kelola simpanan (catat, wajib massal), **ajukan koreksi/pembatalan simpanan**, **periksa pengajuan pinjaman**, **ajukan & catat pembayaran pinjaman**, **batalkan/koreksi pembayaran pinjaman**, kas & akuntansi, **kelola UMKM, barang masuk, dan pembayaran pemasok UMKM**, **kelola aset dan semua perjalanan kendaraan**, pengaturan; lihat anggota dan laporan. |
+| Kasir | Tambah/ubah/impor/ekspor anggota, kelola simpanan (catat & wajib massal), **ajukan pinjaman dan catat pembayaran angsuran**, lihat kas & akuntansi, input kas masuk/keluar, kelola unit usaha (penjualan, pembelian, stok, setoran), lihat dan tambah barang masuk UMKM, catat dan lengkapi perjalanan kendaraan, lihat laporan & RAT. Tidak bisa jurnal manual, bagan akun, tutup buku, finalisasi SHU, void penjualan, mengelola master UMKM/pembayaran pemasok, atau mengelola aset. |
+| Pengurus (Operator) | Tambah/ubah/impor/ekspor anggota, kelola simpanan (catat & wajib massal), **ajukan pinjaman dan catat pembayaran angsuran**, kelola unit usaha, lihat dan tambah barang masuk UMKM, catat dan lengkapi perjalanan kendaraan, siapkan RAT, lihat laporan. Tidak bisa hapus anggota, memeriksa/menyetujui pinjaman, mengelola master UMKM/pembayaran pemasok, atau mengelola aset. |
+| Pengawas | Hanya lihat: dasbor, anggota, simpanan (termasuk buku simpanan & cetak bukti), pinjaman (termasuk jadwal angsuran, simulasi, kartu pinjaman & kwitansi), kas & akuntansi, unit usaha, manajemen aset, riwayat perjalanan kendaraan & surat jalan, laporan & RAT, laporan UMKM, pengaturan (tanpa tombol ubah). |
 
 ## Akun demo
 
@@ -168,9 +191,9 @@ Jika ingin memperbarui kode: `git pull` (atau unggah ulang), lalu `php artisan c
 
 ## Hal yang belum ada
 
-Semua modul yang direncanakan (Simpanan, Pinjaman, Kas & Akuntansi + SHU, Unit Usaha, Laporan & RAT, Manajemen Aset) sudah tersedia dan tidak ada halaman placeholder.
+Semua modul yang direncanakan (Simpanan, Pinjaman, Kas & Akuntansi + SHU, Unit Usaha, Laporan & RAT, Manajemen Aset, UMKM, dan Riwayat Perjalanan Kendaraan) sudah tersedia dan tidak ada halaman placeholder.
 
-Fitur pendukung yang belum dibuat: ekspor PDF selain lewat cetak browser, penutupan simpanan anggota keluar, pencairan pinjaman bertahap, pengalihan agunan, HPP persediaan otomatis per penjualan, notifikasi WhatsApp, backup otomatis, log audit lengkap, dan reset kata sandi lewat email.
+Fitur pendukung yang belum dibuat: ekspor PDF selain lewat cetak browser, penutupan simpanan anggota keluar, pencairan pinjaman bertahap, pengalihan agunan, HPP persediaan otomatis per penjualan, jurnal otomatis untuk biaya perjalanan kendaraan, integrasi stok/penjualan barang UMKM ke Unit Usaha, notifikasi WhatsApp, backup otomatis, log audit lengkap, dan reset kata sandi lewat email.
 
 ## Lisensi
 

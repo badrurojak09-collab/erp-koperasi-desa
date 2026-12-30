@@ -7,6 +7,7 @@ use App\Http\Controllers\AssetController;
 use App\Http\Controllers\AssetDepreciationController;
 use App\Http\Controllers\AssetMutationController;
 use App\Http\Controllers\AssetReportController;
+use App\Http\Controllers\AssetTripController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\BusinessUnitController;
@@ -27,6 +28,11 @@ use App\Http\Controllers\SavingsCorrectionController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\ShuController;
 use App\Http\Controllers\StockAdjustmentController;
+use App\Http\Controllers\UmkmController;
+use App\Http\Controllers\UmkmGoodsReceiptController;
+use App\Http\Controllers\UmkmPaymentController;
+use App\Http\Controllers\UmkmProductController;
+use App\Http\Controllers\UmkmReportController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -230,8 +236,60 @@ Route::middleware('auth')->group(function () {
             Route::put('/kategori/{category}', [AssetCategoryController::class, 'update'])->name('categories.update');
         });
 
+        // Riwayat perjalanan kendaraan dan surat jalan
+        Route::prefix('perjalanan')->name('trips.')->group(function () {
+            Route::middleware('permission:assets.trips.view')->group(function () {
+                Route::get('/', [AssetTripController::class, 'index'])->name('index');
+                Route::get('/{trip}', [AssetTripController::class, 'show'])->whereNumber('trip')->name('show');
+                Route::get('/{trip}/surat-jalan', [AssetTripController::class, 'suratJalan'])->whereNumber('trip')->name('surat');
+            });
+
+            Route::middleware('permission:assets.trips.manage')->group(function () {
+                Route::get('/baru', [AssetTripController::class, 'create'])->name('create');
+                Route::post('/', [AssetTripController::class, 'store'])->name('store');
+                Route::post('/{trip}/selesai', [AssetTripController::class, 'selesai'])->whereNumber('trip')->name('selesai');
+            });
+        });
+
         Route::middleware('permission:assets.view')->group(function () {
             Route::get('/{asset}', [AssetController::class, 'show'])->whereNumber('asset')->name('show');
+        });
+    });
+
+    // Modul UMKM binaan dan barang masuk dari pemasok UMKM
+    Route::prefix('umkm')->name('umkm.')->group(function () {
+        Route::middleware('permission:umkm.view')->group(function () {
+            Route::get('/', [UmkmController::class, 'index'])->name('index');
+            Route::get('/barang', [UmkmProductController::class, 'index'])->name('products.index');
+            Route::get('/barang-masuk', [UmkmGoodsReceiptController::class, 'index'])->name('receipts.index');
+            Route::get('/barang-masuk/{receipt}', [UmkmGoodsReceiptController::class, 'show'])->whereNumber('receipt')->name('receipts.show');
+            Route::get('/barang-masuk/{receipt}/tanda-terima', [UmkmGoodsReceiptController::class, 'tandaTerima'])->whereNumber('receipt')->name('receipts.tanda_terima');
+            Route::get('/pembayaran', [UmkmPaymentController::class, 'index'])->name('payments.index');
+            Route::get('/pembayaran/{payment}/kwitansi', [UmkmPaymentController::class, 'kwitansi'])->whereNumber('payment')->name('payments.kwitansi');
+        });
+
+        Route::middleware('permission:umkm.receipt')->group(function () {
+            Route::get('/barang-masuk/baru', [UmkmGoodsReceiptController::class, 'create'])->name('receipts.create');
+            Route::post('/barang-masuk', [UmkmGoodsReceiptController::class, 'store'])->name('receipts.store');
+        });
+
+        Route::middleware('permission:umkm.manage')->group(function () {
+            Route::get('/mitra/baru', [UmkmController::class, 'create'])->name('create');
+            Route::post('/mitra', [UmkmController::class, 'store'])->name('store');
+            Route::get('/mitra/{umkm}/ubah', [UmkmController::class, 'edit'])->name('edit');
+            Route::put('/mitra/{umkm}', [UmkmController::class, 'update'])->name('update');
+            Route::post('/mitra/{umkm}/status', [UmkmController::class, 'toggleStatus'])->name('status');
+
+            Route::get('/barang/{product}/ubah', [UmkmProductController::class, 'edit'])->whereNumber('product')->name('products.edit');
+            Route::put('/barang/{product}', [UmkmProductController::class, 'update'])->whereNumber('product')->name('products.update');
+            Route::post('/barang/{product}/opname', [UmkmProductController::class, 'opname'])->whereNumber('product')->name('products.opname');
+
+            Route::post('/barang-masuk/{receipt}/bayar', [UmkmPaymentController::class, 'store'])->whereNumber('receipt')->name('payments.store');
+        });
+
+        Route::middleware('permission:umkm.report')->group(function () {
+            Route::get('/laporan', [UmkmReportController::class, 'index'])->name('report');
+            Route::get('/laporan/cetak', [UmkmReportController::class, 'cetak'])->name('report.print');
         });
     });
 

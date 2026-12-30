@@ -38,6 +38,9 @@
             <a href="{{ route('assets.depreciations.index') }}" class="btn btn--ghost"><x-icon name="calendar" /> Penyusutan per Periode</a>
             <a href="{{ route('assets.mutations.index') }}" class="btn btn--ghost"><x-icon name="edit" /> Mutasi (Perbaikan, Pindah, Disposal)</a>
             <a href="{{ route('assets.report') }}" class="btn btn--ghost"><x-icon name="reports" /> Laporan &amp; Cetak</a>
+            @can('assets.trips.view')
+                <a href="{{ route('assets.trips.index') }}" class="btn btn--ghost"><x-icon name="map-pin" /> Riwayat Perjalanan Kendaraan</a>
+            @endcan
         </div>
     </div>
 

@@ -17,6 +17,8 @@ use App\Models\Purchase;
 use App\Models\Sale;
 use App\Models\SavingsTransaction;
 use App\Models\ShuDistribution;
+use App\Models\UmkmGoodsReceipt;
+use App\Models\UmkmPayment;
 use App\Support\Pengaturan;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -1344,6 +1346,66 @@ class AccountingService
             ],
             'Perbaikan aset '.$asset->kode.' - '.$asset->nama,
             $mutation->created_by
+        );
+    }
+
+    // ---------------------------------------------------------------------
+    // UMKM (barang masuk dari pemasok UMKM dan pembayaran utangnya)
+    // ---------------------------------------------------------------------
+
+    /**
+     * Jurnal otomatis barang masuk dari UMKM: Persediaan (debit) sebesar total,
+     * Kas/Bank (kredit) untuk bayar langsung, dan Utang Usaha (kredit) untuk sisanya.
+     */
+    public function dariBarangMasuk(UmkmGoodsReceipt $receipt): ?Journal
+    {
+        $total = round((float) $receipt->total, 2);
+        if ($total <= 0) {
+            return null;
+        }
+        $bayar = round(min($total, max(0.0, (float) $receipt->bayar_langsung)), 2);
+        $utang = round($total - $bayar, 2);
+        $akunKas = $receipt->metode_bayar === 'transfer' ? self::BANK : self::KAS;
+
+        $baris = [['kode' => self::PERSEDIAAN, 'debit' => $total]];
+        if ($bayar > 0) {
+            $baris[] = ['kode' => $akunKas, 'kredit' => $bayar];
+        }
+        if ($utang > 0.005) {
+            $baris[] = ['kode' => self::UTANG_USAHA, 'kredit' => $utang];
+        }
+
+        $receipt->loadMissing('umkm');
+
+        return $this->jurnalOtomatis(
+            $receipt->tanggal->toDateString(), 'umkm', $receipt->nomor,
+            $receipt->getMorphClass(), $receipt->id, $baris,
+            'Barang masuk dari UMKM '.($receipt->umkm?->nama_umkm ?? '-').' ('.$receipt->nomor.')',
+            $receipt->created_by
+        );
+    }
+
+    /**
+     * Jurnal otomatis pembayaran utang ke pemasok UMKM: Utang Usaha (debit), Kas/Bank (kredit).
+     */
+    public function dariPembayaranUmkm(UmkmPayment $payment): ?Journal
+    {
+        $jumlah = round((float) $payment->jumlah, 2);
+        if ($jumlah <= 0) {
+            return null;
+        }
+        $akunKas = $payment->metode === 'transfer' ? self::BANK : self::KAS;
+        $payment->loadMissing(['receipt', 'umkm']);
+
+        return $this->jurnalOtomatis(
+            $payment->tanggal->toDateString(), 'umkm', $payment->nomor_kwitansi,
+            $payment->getMorphClass(), $payment->id,
+            [
+                ['kode' => self::UTANG_USAHA, 'debit' => $jumlah],
+                ['kode' => $akunKas, 'kredit' => $jumlah],
+            ],
+            'Pembayaran utang UMKM '.($payment->umkm?->nama_umkm ?? '-').' untuk barang masuk '.($payment->receipt?->nomor ?? '-').' ('.$payment->nomor_kwitansi.')',
+            $payment->created_by
         );
     }
 

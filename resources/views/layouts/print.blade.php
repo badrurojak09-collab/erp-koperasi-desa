@@ -245,6 +245,8 @@
             text-align: center;
         }
 
+        .ttd-grid--3 { grid-template-columns: repeat(3, 1fr); gap: 18px; }
+
         .ttd__jabatan { font-weight: 600; font-size: 13.5px; }
 
         .ttd__ruang { height: 70px; }
@@ -271,7 +273,7 @@
         @media (max-width: 640px) {
             .sheet { padding: 22px 18px 26px; margin: 12px auto 24px; }
             .kop-text { flex-direction: column; text-align: center; }
-            .ttd-grid { grid-template-columns: 1fr; gap: 18px; }
+            .ttd-grid, .ttd-grid--3 { grid-template-columns: 1fr; gap: 18px; }
             .stamp { top: 160px; }
         }
 

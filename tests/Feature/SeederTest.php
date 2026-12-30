@@ -6,6 +6,7 @@ use App\Models\Account;
 use App\Models\Asset;
 use App\Models\AssetDepreciation;
 use App\Models\AssetMutation;
+use App\Models\AssetTrip;
 use App\Models\BusinessUnit;
 use App\Models\CashDeposit;
 use App\Models\Journal;
@@ -18,6 +19,10 @@ use App\Models\Purchase;
 use App\Models\Sale;
 use App\Models\SavingsTransaction;
 use App\Models\ShuDistribution;
+use App\Models\UmkmGoodsReceipt;
+use App\Models\UmkmPartner;
+use App\Models\UmkmPayment;
+use App\Models\UmkmProduct;
 use App\Models\User;
 use App\Services\AccountingService;
 use App\Services\SavingsService;
@@ -150,5 +155,42 @@ class SeederTest extends TestCase
         $this->assertGreaterThan(0, AssetDepreciation::count());
         $this->assertGreaterThan(0, AssetMutation::count());
         $this->assertGreaterThan(0, Journal::where('sumber', 'aset')->count());
+
+        // Riwayat perjalanan kendaraan: ada yang selesai dan ada yang masih di jalan.
+        $this->assertGreaterThanOrEqual(4, AssetTrip::count());
+        $this->assertGreaterThan(0, AssetTrip::where('status', 'selesai')->count());
+        $this->assertGreaterThan(0, AssetTrip::where('status', 'jalan')->count());
+        foreach (AssetTrip::pluck('nomor') as $nomor) {
+            $this->assertMatchesRegularExpression('/^SJ-\d{4}-\d{6}$/', (string) $nomor);
+        }
+
+        // Modul UMKM: 8-12 UMKM, 20-30 barang, barang masuk dengan status bayar beragam.
+        $this->assertSame(10, UmkmPartner::count());
+        $this->assertSame(9, UmkmPartner::where('aktif', true)->count());
+        $this->assertGreaterThanOrEqual(20, UmkmProduct::count());
+        $this->assertLessThanOrEqual(30, UmkmProduct::count());
+        $this->assertSame(6, UmkmGoodsReceipt::count());
+        foreach (UmkmGoodsReceipt::pluck('nomor') as $nomor) {
+            $this->assertMatchesRegularExpression('/^BM-\d{4}-\d{6}$/', (string) $nomor);
+        }
+        foreach (UmkmPayment::pluck('nomor_kwitansi') as $nomor) {
+            $this->assertMatchesRegularExpression('/^KWT-\d{4}-\d{6}$/', (string) $nomor);
+        }
+
+        $statusBayar = UmkmGoodsReceipt::with('payments')->get()->countBy(fn (UmkmGoodsReceipt $r) => $r->status());
+        $this->assertGreaterThan(0, $statusBayar->get('lunas', 0), 'Harus ada barang masuk berstatus lunas.');
+        $this->assertGreaterThan(0, $statusBayar->get('sebagian', 0), 'Harus ada barang masuk berstatus sebagian.');
+        $this->assertGreaterThan(0, $statusBayar->get('belum_bayar', 0), 'Harus ada barang masuk berstatus belum bayar.');
+        $this->assertGreaterThan(0, UmkmPayment::count());
+        $this->assertGreaterThan(0, Journal::where('sumber', 'umkm')->count());
+
+        foreach (UmkmGoodsReceipt::with('payments')->get() as $receipt) {
+            $this->assertGreaterThanOrEqual(-0.005, $receipt->sisa(), 'Sisa utang UMKM tidak boleh negatif.');
+            $this->assertLessThanOrEqual((float) $receipt->total + 0.005, $receipt->paidTotal());
+        }
+        foreach (UmkmProduct::all() as $produk) {
+            $this->assertGreaterThan(0, (float) $produk->harga_modal_terakhir);
+            $this->assertGreaterThan(0, (float) $produk->harga_jual);
+        }
     }
 }

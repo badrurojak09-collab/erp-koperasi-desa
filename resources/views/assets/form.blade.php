@@ -37,6 +37,14 @@
                     <input type="text" id="nama" name="nama" value="{{ old('nama', $aset->nama) }}" class="input" maxlength="150" placeholder="Contoh: Laptop Kasir" required>
                 </div>
                 <div class="field">
+                    <label for="merek_tipe">Merek / Tipe <span class="opsional label">(opsional, untuk kendaraan)</span></label>
+                    <input type="text" id="merek_tipe" name="merek_tipe" value="{{ old('merek_tipe', $aset->merek_tipe) }}" class="input" maxlength="100" placeholder="Contoh: Honda Supra X 125">
+                </div>
+                <div class="field">
+                    <label for="nomor_polisi">Nomor Polisi / Identitas <span class="opsional label">(opsional)</span></label>
+                    <input type="text" id="nomor_polisi" name="nomor_polisi" value="{{ old('nomor_polisi', $aset->nomor_polisi) }}" class="input" maxlength="30" placeholder="Contoh: R 4567 AB">
+                </div>
+                <div class="field">
                     <label for="tanggal_perolehan">Tanggal Perolehan</label>
                     <input type="date" id="tanggal_perolehan" name="tanggal_perolehan" value="{{ old('tanggal_perolehan', $aset->tanggal_perolehan?->toDateString() ?? now()->toDateString()) }}" class="input" required>
                 </div>

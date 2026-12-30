@@ -14,6 +14,12 @@
             @can('assets.manage')
                 <a href="{{ route('assets.edit', $aset) }}" class="btn btn--ghost"><x-icon name="edit" /> Ubah</a>
             @endcan
+            @can('assets.trips.manage')
+                <a href="{{ route('assets.trips.create', ['asset' => $aset->id]) }}" class="btn btn--ghost"><x-icon name="map-pin" /> Catat Perjalanan</a>
+            @endcan
+            @can('assets.trips.view')
+                <a href="{{ route('assets.trips.index', ['asset' => $aset->id]) }}" class="btn btn--ghost"><x-icon name="map-pin" /> Riwayat Perjalanan</a>
+            @endcan
             <a href="{{ route('assets.report.print', ['sampai' => now()->toDateString()]) }}" class="btn btn--ghost" target="_blank" rel="noopener"><x-icon name="printer" /> Cetak Laporan</a>
         </div>
     </div>
@@ -42,6 +48,8 @@
             <div class="card__head"><div><h2>Informasi Aset</h2><p>Data perolehan dan penanggung jawab.</p></div></div>
             <dl class="dl">
                 <div><dt>Tanggal Perolehan</dt><dd>{{ tanggal_indo($aset->tanggal_perolehan) }}</dd></div>
+                <div><dt>Merek / Tipe</dt><dd>{{ $aset->merek_tipe ?: '-' }}</dd></div>
+                <div><dt>Nomor Polisi / Identitas</dt><dd>{{ $aset->nomor_polisi ?: '-' }}</dd></div>
                 <div><dt>Nilai Sisa</dt><dd>{{ rupiah($aset->nilai_sisa) }}</dd></div>
                 <div><dt>Metode</dt><dd>{{ $aset->metodeLabel() }}</dd></div>
                 <div><dt>Lokasi</dt><dd>{{ $aset->lokasi ?: '-' }}</dd></div>
@@ -80,6 +88,54 @@
                 </div>
             @endif
         </div>
+    </div>
+
+    <div class="card" style="margin-top: 16px;">
+        <div class="card__head">
+            <div>
+                <h2>Riwayat Perjalanan Kendaraan</h2>
+                <p>Total jarak tempuh {{ angka($totalJarak ?? 0, 2) }} km dari {{ angka($perjalanan->count()) }} perjalanan tercatat.</p>
+            </div>
+            @can('assets.trips.view')
+                <a href="{{ route('assets.trips.index', ['asset' => $aset->id]) }}" class="btn btn--ghost btn--sm"><x-icon name="map-pin" /> Semua Perjalanan</a>
+            @endcan
+        </div>
+        @if (($perjalananTerakhir ?? null) !== null)
+            <div class="info-box">
+                Perjalanan terakhir: <strong>{{ $perjalananTerakhir->nomor }}</strong> &middot; {{ tanggal_indo($perjalananTerakhir->tanggal_keluar) }} pukul {{ $perjalananTerakhir->jam_keluar }} &middot; tujuan {{ $perjalananTerakhir->tujuan }} &middot; driver {{ $perjalananTerakhir->driver_nama }} &middot;
+                status <strong>{{ $perjalananTerakhir->statusLabel() }}</strong>
+                @if ($perjalananTerakhir->km_berangkat !== null && $perjalananTerakhir->km_kembali !== null) &middot; jarak {{ angka($perjalananTerakhir->jarakTempuh(), 2) }} km @endif
+            </div>
+        @endif
+        @if ($perjalanan->isEmpty())
+            <div class="table-empty"><strong>Belum ada perjalanan</strong>Catat perjalanan kendaraan untuk membuat surat jalan dan riwayat jarak tempuh.</div>
+        @else
+            <div class="table-wrap">
+                <table class="table">
+                    <thead><tr><th>Surat Jalan</th><th>Keluar</th><th>Driver</th><th>Tujuan &amp; Keperluan</th><th class="num">Jarak</th><th>Status</th><th style="text-align:right;">Aksi</th></tr></thead>
+                    <tbody>
+                        @foreach ($perjalanan as $t)
+                            <tr>
+                                <td><strong>{{ $t->nomor }}</strong></td>
+                                <td class="nowrap">{{ tanggal_indo($t->tanggal_keluar) }}<span class="table__sub">Pukul {{ $t->jam_keluar }}</span></td>
+                                <td>{{ $t->driver_nama }}</td>
+                                <td>{{ $t->tujuan }}<span class="table__sub">{{ \Illuminate\Support\Str::limit($t->keperluan, 60) }}</span></td>
+                                <td class="num">{{ ($t->km_berangkat !== null && $t->km_kembali !== null) ? angka($t->jarakTempuh(), 2).' km' : '-' }}</td>
+                                <td><span class="badge badge--{{ $t->isSelesai() ? 'lunas' : 'menunggu' }}">{{ $t->statusLabel() }}</span></td>
+                                <td>
+                                    <div class="table__actions">
+                                        @if (auth()->user()->hasPermission('assets.trips.view'))
+                                            <a href="{{ route('assets.trips.show', $t) }}" class="btn btn--ghost btn--sm"><x-icon name="eye" /> Detail</a>
+                                            <a href="{{ route('assets.trips.surat', $t) }}" class="btn btn--ghost btn--sm" target="_blank" rel="noopener"><x-icon name="printer" /> Surat Jalan</a>
+                                        @endif
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
     </div>
 
     <div class="card" style="margin-top: 16px;">

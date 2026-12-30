@@ -1465,6 +1465,13 @@ fieldset[disabled] {
     word-break: break-word;
 }
 
+.summary-box__note {
+    margin-top: 4px;
+    font-size: 11.5px;
+    color: var(--muted);
+    line-height: 1.35;
+}
+
 /* --------------------------------------------------------------------------
    Halaman impor
    -------------------------------------------------------------------------- */

@@ -116,24 +116,54 @@
                     </a>
                 @endcan
 
-                @can('assets.view')
+                @canany(['umkm.view', 'umkm.report'])
+                    <div class="nav-label">UMKM</div>
+                    @can('umkm.view')
+                        <a href="{{ route('umkm.index') }}" class="nav-link {{ request()->routeIs('umkm.index') || request()->routeIs('umkm.create') || request()->routeIs('umkm.edit') ? 'is-active' : '' }}">
+                            <x-icon name="business" /> Daftar UMKM
+                        </a>
+                        <a href="{{ route('umkm.products.index') }}" class="nav-link {{ request()->routeIs('umkm.products.*') ? 'is-active' : '' }}">
+                            <x-icon name="box" /> Barang UMKM
+                        </a>
+                        <a href="{{ route('umkm.receipts.index') }}" class="nav-link {{ request()->routeIs('umkm.receipts.*') ? 'is-active' : '' }}">
+                            <x-icon name="download" /> Barang Masuk UMKM
+                        </a>
+                        <a href="{{ route('umkm.payments.index') }}" class="nav-link {{ request()->routeIs('umkm.payments.*') ? 'is-active' : '' }}">
+                            <x-icon name="savings" /> Pembayaran Pemasok
+                        </a>
+                    @endcan
+                    @can('umkm.report')
+                        <a href="{{ route('umkm.report') }}" class="nav-link {{ request()->routeIs('umkm.report*') ? 'is-active' : '' }}">
+                            <x-icon name="reports" /> Laporan UMKM
+                        </a>
+                    @endcan
+                @endcanany
+
+                @canany(['assets.view', 'assets.trips.view'])
                     <div class="nav-label">Manajemen Aset</div>
-                    <a href="{{ route('assets.index') }}" class="nav-link {{ request()->routeIs('assets.index') || request()->routeIs('assets.show') || request()->routeIs('assets.create') || request()->routeIs('assets.edit') ? 'is-active' : '' }}">
-                        <x-icon name="asset" /> Daftar Aset
-                    </a>
-                    <a href="{{ route('assets.depreciations.index') }}" class="nav-link {{ request()->routeIs('assets.depreciations.*') ? 'is-active' : '' }}">
-                        <x-icon name="calendar" /> Penyusutan
-                    </a>
-                    <a href="{{ route('assets.mutations.index') }}" class="nav-link {{ request()->routeIs('assets.mutations.*') ? 'is-active' : '' }}">
-                        <x-icon name="edit" /> Mutasi Aset
-                    </a>
-                    <a href="{{ route('assets.categories.index') }}" class="nav-link {{ request()->routeIs('assets.categories.*') ? 'is-active' : '' }}">
-                        <x-icon name="settings" /> Kategori Aset
-                    </a>
-                    <a href="{{ route('assets.report') }}" class="nav-link {{ request()->routeIs('assets.report*') ? 'is-active' : '' }}">
-                        <x-icon name="reports" /> Laporan Aset
-                    </a>
-                @endcan
+                    @can('assets.view')
+                        <a href="{{ route('assets.index') }}" class="nav-link {{ request()->routeIs('assets.index') || request()->routeIs('assets.show') || request()->routeIs('assets.create') || request()->routeIs('assets.edit') ? 'is-active' : '' }}">
+                            <x-icon name="asset" /> Daftar Aset
+                        </a>
+                        <a href="{{ route('assets.depreciations.index') }}" class="nav-link {{ request()->routeIs('assets.depreciations.*') ? 'is-active' : '' }}">
+                            <x-icon name="calendar" /> Penyusutan
+                        </a>
+                        <a href="{{ route('assets.mutations.index') }}" class="nav-link {{ request()->routeIs('assets.mutations.*') ? 'is-active' : '' }}">
+                            <x-icon name="edit" /> Mutasi Aset
+                        </a>
+                        <a href="{{ route('assets.categories.index') }}" class="nav-link {{ request()->routeIs('assets.categories.*') ? 'is-active' : '' }}">
+                            <x-icon name="settings" /> Kategori Aset
+                        </a>
+                        <a href="{{ route('assets.report') }}" class="nav-link {{ request()->routeIs('assets.report*') ? 'is-active' : '' }}">
+                            <x-icon name="reports" /> Laporan Aset
+                        </a>
+                    @endcan
+                    @can('assets.trips.view')
+                        <a href="{{ route('assets.trips.index') }}" class="nav-link {{ request()->routeIs('assets.trips.*') ? 'is-active' : '' }}">
+                            <x-icon name="map-pin" /> Riwayat Perjalanan
+                        </a>
+                    @endcan
+                @endcanany
 
                 @can('reports.view')
                     <div class="nav-label">Pelaporan</div>

@@ -41,6 +41,7 @@ class Journal extends Model
             'penutup' => 'Jurnal Penutup',
             'unit_usaha' => 'Unit Usaha',
             'aset' => 'Manajemen Aset',
+            'umkm' => 'UMKM',
         ];
     }
 

@@ -71,11 +71,15 @@ class AssetController extends Controller
     public function show(Asset $asset): View
     {
         $asset->load(['category', 'depreciations.journal', 'mutations.journal', 'creator']);
+        $perjalanan = $asset->trips()->with('creator')->get();
 
         return view('assets.show', [
             'aset' => $asset,
             'akumulasi' => $asset->totalPenyusutan(),
             'nilaiBuku' => $asset->nilaiBuku(),
+            'perjalanan' => $perjalanan,
+            'totalJarak' => round((float) $perjalanan->sum(fn ($t) => $t->jarakTempuh()), 2),
+            'perjalananTerakhir' => $perjalanan->first(),
         ]);
     }
 
@@ -103,6 +107,8 @@ class AssetController extends Controller
         $data = $request->validate([
             'asset_category_id' => ['required', 'exists:asset_categories,id'],
             'nama' => ['required', 'string', 'max:150'],
+            'merek_tipe' => ['nullable', 'string', 'max:100'],
+            'nomor_polisi' => ['nullable', 'string', 'max:30'],
             'tanggal_perolehan' => ['required', 'date'],
             'harga_perolehan' => ['required', 'numeric', 'min:1'],
             'nilai_sisa' => ['nullable', 'numeric', 'min:0'],
@@ -117,7 +123,7 @@ class AssetController extends Controller
             'harga_perolehan.min' => 'Harga perolehan harus lebih dari Rp 0.',
             'nilai_sisa.lte' => 'Nilai sisa tidak boleh melebihi harga perolehan.',
         ], [
-            'asset_category_id' => 'kategori aset', 'nama' => 'nama aset', 'tanggal_perolehan' => 'tanggal perolehan',
+            'asset_category_id' => 'kategori aset', 'nama' => 'nama aset', 'merek_tipe' => 'merek/tipe', 'nomor_polisi' => 'nomor polisi', 'tanggal_perolehan' => 'tanggal perolehan',
             'harga_perolehan' => 'harga perolehan', 'nilai_sisa' => 'nilai sisa', 'umur_ekonomis' => 'umur ekonomis',
             'metode' => 'metode penyusutan', 'lokasi' => 'lokasi', 'penanggung_jawab' => 'penanggung jawab', 'status' => 'status',
         ]);

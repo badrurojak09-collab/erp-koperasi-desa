@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Asset extends Model
 {
     protected $fillable = [
-        'asset_category_id', 'kode', 'nama', 'tanggal_perolehan', 'harga_perolehan', 'nilai_sisa',
+        'asset_category_id', 'kode', 'nama', 'merek_tipe', 'nomor_polisi', 'tanggal_perolehan', 'harga_perolehan', 'nilai_sisa',
         'umur_ekonomis', 'metode', 'lokasi', 'penanggung_jawab', 'status', 'keterangan', 'created_by',
     ];
 
@@ -35,6 +35,11 @@ class Asset extends Model
     public function mutations(): HasMany
     {
         return $this->hasMany(AssetMutation::class)->orderBy('tanggal');
+    }
+
+    public function trips(): HasMany
+    {
+        return $this->hasMany(AssetTrip::class)->orderByDesc('tanggal_keluar')->orderByDesc('id');
     }
 
     public function creator(): BelongsTo

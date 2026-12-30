@@ -16,6 +16,8 @@ class DatabaseSeeder extends Seeder
             AccountingClosingSeeder::class,
             BusinessUnitSeeder::class,
             AssetSeeder::class,
+            AssetTripSeeder::class,
+            UmkmSeeder::class,
         ]);
     }
 }

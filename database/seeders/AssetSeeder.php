@@ -45,7 +45,7 @@ class AssetSeeder extends Seeder
         $daftar = [
             ['kategori' => 'AST-PRL', 'nama' => 'Laptop Kasir', 'tanggal' => '2025-01-10', 'harga' => 8500000, 'sisa' => 500000, 'umur' => 5, 'metode' => 'garis_lurus', 'lokasi' => 'Kantor Koperasi', 'pj' => 'Kasir'],
             ['kategori' => 'AST-PRL', 'nama' => 'Printer Thermal Struk', 'tanggal' => '2025-02-05', 'harga' => 1800000, 'sisa' => 100000, 'umur' => 4, 'metode' => 'garis_lurus', 'lokasi' => 'Kantor Koperasi', 'pj' => 'Kasir'],
-            ['kategori' => 'AST-KND', 'nama' => 'Sepeda Motor Operasional', 'tanggal' => '2025-03-01', 'harga' => 18000000, 'sisa' => 2000000, 'umur' => 8, 'metode' => 'saldo_menurun', 'lokasi' => 'Kantor Koperasi', 'pj' => 'Pengurus'],
+            ['kategori' => 'AST-KND', 'nama' => 'Sepeda Motor Operasional', 'merek_tipe' => 'Honda Supra X 125', 'nomor_polisi' => 'R 4567 AB', 'tanggal' => '2025-03-01', 'harga' => 18000000, 'sisa' => 2000000, 'umur' => 8, 'metode' => 'saldo_menurun', 'lokasi' => 'Kantor Koperasi', 'pj' => 'Pengurus'],
             ['kategori' => 'AST-PRL', 'nama' => 'Meja & Kursi Rapat', 'tanggal' => '2024-06-15', 'harga' => 4500000, 'sisa' => 500000, 'umur' => 5, 'metode' => 'garis_lurus', 'lokasi' => 'Balai Desa', 'pj' => 'Sekretaris'],
             ['kategori' => 'AST-BNG', 'nama' => 'Lemari Arsip Anggota', 'tanggal' => '2025-01-20', 'harga' => 3200000, 'sisa' => 200000, 'umur' => 8, 'metode' => 'garis_lurus', 'lokasi' => 'Kantor Koperasi', 'pj' => 'Petugas Administrasi'],
         ];
@@ -56,6 +56,8 @@ class AssetSeeder extends Seeder
                     'asset_category_id' => $kategori[$a['kategori']]->id,
                     'kode' => $nomor->berikutnya((int) substr($a['tanggal'], 0, 4)),
                     'nama' => $a['nama'],
+                    'merek_tipe' => $a['merek_tipe'] ?? null,
+                    'nomor_polisi' => $a['nomor_polisi'] ?? null,
                     'tanggal_perolehan' => $a['tanggal'],
                     'harga_perolehan' => $a['harga'],
                     'nilai_sisa' => $a['sisa'],
