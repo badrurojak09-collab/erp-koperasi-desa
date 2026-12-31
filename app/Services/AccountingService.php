@@ -15,6 +15,8 @@ use App\Models\LoanDisbursement;
 use App\Models\LoanPayment;
 use App\Models\Member;
 use App\Models\MemberClosure;
+use App\Models\PayrollPayment;
+use App\Models\PayrollPeriod;
 use App\Models\PeriodClosing;
 use App\Models\Purchase;
 use App\Models\Sale;
@@ -61,6 +63,8 @@ class AccountingService
 
     public const UTANG_BANK = '2-1301';
 
+    public const UTANG_GAJI = '2-1401';
+
     public const MODAL = '3-1001';
 
     public const CADANGAN = '3-1002';
@@ -78,6 +82,8 @@ class AccountingService
     public const PENDAPATAN_UNIT_USAHA = '4-1301';
 
     public const BEBAN_GAJI = '5-1101';
+
+    public const BEBAN_TUNJANGAN = '5-1111';
 
     public const BEBAN_LISTRIK = '5-1102';
 
@@ -123,6 +129,7 @@ class AccountingService
             ['kode' => self::SIMPANAN_SUKARELA, 'nama' => 'Simpanan Sukarela', 'jenis' => 'kewajiban', 'saldo_normal' => 'kredit'],
             ['kode' => self::UTANG_USAHA, 'nama' => 'Utang Usaha', 'jenis' => 'kewajiban', 'saldo_normal' => 'kredit'],
             ['kode' => self::UTANG_BANK, 'nama' => 'Utang Bank', 'jenis' => 'kewajiban', 'saldo_normal' => 'kredit'],
+            ['kode' => self::UTANG_GAJI, 'nama' => 'Utang Gaji & Honor', 'jenis' => 'kewajiban', 'saldo_normal' => 'kredit', 'keterangan' => 'Gaji dan tunjangan yang sudah final tetapi belum dibayar'],
             ['kode' => self::MODAL, 'nama' => 'Modal Awal & Penyertaan', 'jenis' => 'ekuitas', 'saldo_normal' => 'kredit'],
             ['kode' => self::CADANGAN, 'nama' => 'Cadangan', 'jenis' => 'ekuitas', 'saldo_normal' => 'kredit'],
             ['kode' => self::SHU_TIDAK_DIBAGI, 'nama' => 'SHU Tidak Dibagi', 'jenis' => 'ekuitas', 'saldo_normal' => 'kredit'],
@@ -132,6 +139,7 @@ class AccountingService
             ['kode' => self::PENDAPATAN_LAIN, 'nama' => 'Pendapatan Lain-lain', 'jenis' => 'pendapatan', 'saldo_normal' => 'kredit'],
             ['kode' => self::PENDAPATAN_UNIT_USAHA, 'nama' => 'Pendapatan Unit Usaha', 'jenis' => 'pendapatan', 'saldo_normal' => 'kredit'],
             ['kode' => self::BEBAN_GAJI, 'nama' => 'Beban Gaji & Honor', 'jenis' => 'beban', 'saldo_normal' => 'debit'],
+            ['kode' => self::BEBAN_TUNJANGAN, 'nama' => 'Beban Tunjangan Pegawai', 'jenis' => 'beban', 'saldo_normal' => 'debit'],
             ['kode' => self::BEBAN_LISTRIK, 'nama' => 'Beban Listrik & Air', 'jenis' => 'beban', 'saldo_normal' => 'debit'],
             ['kode' => self::BEBAN_TELEPON, 'nama' => 'Beban Telepon & Internet', 'jenis' => 'beban', 'saldo_normal' => 'debit'],
             ['kode' => self::BEBAN_ATK, 'nama' => 'Beban ATK & Cetak', 'jenis' => 'beban', 'saldo_normal' => 'debit'],
@@ -1817,5 +1825,124 @@ class AccountingService
         ]);
 
         return $dist->fresh(['allocations']);
+    }
+
+    /**
+     * Jurnal otomatis finalisasi gaji: Beban Gaji dan Beban Tunjangan (debit)
+     * vs Utang Gaji (kredit). Tidak dobel bila dipanggil ulang.
+     */
+    public function dariFinalisasiGaji(PayrollPeriod $periode, ?int $userId = null): ?Journal
+    {
+        $periode->loadMissing('items');
+        $totalPokok = round((float) $periode->items->sum('gaji_pokok'), 2);
+        $totalTunjangan = round((float) $periode->items->sum(fn ($item) => (float) $item->total_tunjangan_tetap + (float) $item->total_tunjangan_tidak_tetap), 2);
+        $total = round($totalPokok + $totalTunjangan, 2);
+
+        if ($total <= 0) {
+            return null;
+        }
+
+        $sudahAda = Journal::query()
+            ->where('sumber', 'penggajian')
+            ->where('referensi_type', $periode->getMorphClass())
+            ->where('referensi_id', $periode->id)
+            ->exists();
+        if ($sudahAda) {
+            return null;
+        }
+
+        foreach ([self::BEBAN_GAJI, self::BEBAN_TUNJANGAN, self::UTANG_GAJI] as $kode) {
+            $this->pastikanAkun($kode);
+        }
+
+        $baris = [];
+        if ($totalPokok > 0) {
+            $baris[] = ['kode' => self::BEBAN_GAJI, 'debit' => $totalPokok, 'keterangan' => 'Gaji pokok periode '.$periode->nama()];
+        }
+        if ($totalTunjangan > 0) {
+            $baris[] = ['kode' => self::BEBAN_TUNJANGAN, 'debit' => $totalTunjangan, 'keterangan' => 'Tunjangan dan honor periode '.$periode->nama()];
+        }
+        $baris[] = ['kode' => self::UTANG_GAJI, 'kredit' => $total, 'keterangan' => 'Utang gaji periode '.$periode->nama()];
+
+        return $this->catat([
+            'tanggal' => $periode->tanggalAkhir()->toDateString(),
+            'sumber' => 'penggajian',
+            'referensi' => $periode->nama(),
+            'referensi_type' => $periode->getMorphClass(),
+            'referensi_id' => $periode->id,
+            'keterangan' => 'Finalisasi gaji periode '.$periode->nama(),
+            'created_by' => $userId ?? $periode->difinalisasi_oleh,
+        ], $baris, true);
+    }
+
+    /**
+     * Jurnal otomatis pembayaran gaji: Utang Gaji (debit) vs Kas/Bank (kredit).
+     * Bila jurnal untuk pembayaran yang sama sudah ada, jurnal diperbarui
+     * sehingga tidak ada jurnal dobel saat pembayaran diulang atau diedit.
+     */
+    public function dariPembayaranGaji(PayrollPayment $payment): ?Journal
+    {
+        $payment->loadMissing(['item.employee', 'periode']);
+        $jumlah = round((float) $payment->jumlah, 2);
+        if ($jumlah <= 0) {
+            return null;
+        }
+
+        $akunKas = $payment->metode === 'transfer' ? self::BANK : self::KAS;
+        foreach ([self::UTANG_GAJI, $akunKas] as $kode) {
+            $this->pastikanAkun($kode);
+        }
+
+        $tanggal = Carbon::parse($payment->tanggal)->toDateString();
+        $nama = $payment->item?->employee?->nama ?? 'Pegawai';
+        $keterangan = 'Pembayaran gaji '.$nama.' periode '.($payment->periode?->nama() ?? '-').' ('.$payment->nomor.')';
+        $baris = [
+            ['kode' => self::UTANG_GAJI, 'debit' => $jumlah, 'keterangan' => 'Pelunasan utang gaji '.$nama],
+            ['kode' => $akunKas, 'kredit' => $jumlah, 'keterangan' => 'Pembayaran '.$payment->metodeLabel().' '.$nama],
+        ];
+
+        $existing = Journal::query()
+            ->where('sumber', 'penggajian')
+            ->where('referensi_type', $payment->getMorphClass())
+            ->where('referensi_id', $payment->id)
+            ->first();
+
+        if ($existing) {
+            $this->pastikanPeriodeTerbuka($tanggal, 'Jurnal');
+
+            return DB::transaction(function () use ($existing, $payment, $tanggal, $keterangan, $baris) {
+                $existing->update([
+                    'tanggal' => $tanggal,
+                    'referensi' => $payment->nomor,
+                    'keterangan' => $keterangan,
+                    'created_by' => $payment->created_by ?? $existing->created_by,
+                ]);
+                $existing->lines()->delete();
+                foreach ($baris as $row) {
+                    $akun = $this->akun((string) $row['kode']);
+                    if (! $akun) {
+                        throw ValidationException::withMessages(['jurnal' => 'Akun '.$row['kode'].' belum tersedia di bagan akun.']);
+                    }
+                    $existing->lines()->create([
+                        'account_id' => $akun->id,
+                        'debit' => round((float) ($row['debit'] ?? 0), 2),
+                        'kredit' => round((float) ($row['kredit'] ?? 0), 2),
+                        'keterangan' => $row['keterangan'] ?? null,
+                    ]);
+                }
+
+                return $existing->fresh('lines');
+            });
+        }
+
+        return $this->catat([
+            'tanggal' => $tanggal,
+            'sumber' => 'penggajian',
+            'referensi' => $payment->nomor,
+            'referensi_type' => $payment->getMorphClass(),
+            'referensi_id' => $payment->id,
+            'keterangan' => $keterangan,
+            'created_by' => $payment->created_by,
+        ], $baris, true);
     }
 }

@@ -16,6 +16,8 @@ use App\Http\Controllers\BackupController;
 use App\Http\Controllers\BusinessUnitController;
 use App\Http\Controllers\CashDepositController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\EmployeeController;
+use App\Http\Controllers\EmployeeSalaryController;
 use App\Http\Controllers\IncomingLetterController;
 use App\Http\Controllers\JournalController;
 use App\Http\Controllers\LetterAgendaController;
@@ -32,15 +34,19 @@ use App\Http\Controllers\MemberController;
 use App\Http\Controllers\ModuleController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OutgoingLetterController;
+use App\Http\Controllers\PayrollPeriodController;
+use App\Http\Controllers\PayrollReportController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\PurchaseController;
 use App\Http\Controllers\RatController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\SalaryComponentController;
 use App\Http\Controllers\SaleController;
 use App\Http\Controllers\SavingsController;
 use App\Http\Controllers\SavingsCorrectionController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\SettingEmailController;
+use App\Http\Controllers\SettingPayrollController;
 use App\Http\Controllers\SettingPersuratanController;
 use App\Http\Controllers\SettingWaController;
 use App\Http\Controllers\ShuController;
@@ -498,6 +504,70 @@ Route::middleware('auth')->group(function () {
             Route::get('/{jenis}/ubah', [LetterTypeController::class, 'edit'])->whereNumber('jenis')->name('edit');
             Route::put('/{jenis}', [LetterTypeController::class, 'update'])->whereNumber('jenis')->name('update');
             Route::delete('/{jenis}', [LetterTypeController::class, 'destroy'])->whereNumber('jenis')->name('destroy');
+        });
+    });
+
+    // Pengaturan penggajian (komponen default, penandatangan, judul dokumen)
+    Route::middleware('permission:payroll.manage')->prefix('pengaturan/penggajian')->name('settings.payroll.')->group(function () {
+        Route::get('/', [SettingPayrollController::class, 'index'])->name('index');
+        Route::put('/', [SettingPayrollController::class, 'update'])->name('update');
+    });
+
+    // Modul penggajian & honor
+    Route::prefix('penggajian')->name('payroll.')->middleware('permission:payroll.view')->group(function () {
+        // Pegawai
+        Route::prefix('pegawai')->name('employees.')->group(function () {
+            Route::get('/', [EmployeeController::class, 'index'])->name('index');
+            Route::get('/{pegawai}', [EmployeeController::class, 'show'])->whereNumber('pegawai')->name('show');
+
+            Route::middleware('permission:payroll.manage')->group(function () {
+                Route::get('/baru', [EmployeeController::class, 'create'])->name('create');
+                Route::post('/', [EmployeeController::class, 'store'])->name('store');
+                Route::get('/{pegawai}/ubah', [EmployeeController::class, 'edit'])->whereNumber('pegawai')->name('edit');
+                Route::put('/{pegawai}', [EmployeeController::class, 'update'])->whereNumber('pegawai')->name('update');
+                Route::delete('/{pegawai}', [EmployeeController::class, 'destroy'])->whereNumber('pegawai')->name('destroy');
+                Route::get('/{pegawai}/gaji', [EmployeeSalaryController::class, 'edit'])->whereNumber('pegawai')->name('salary.edit');
+                Route::put('/{pegawai}/gaji', [EmployeeSalaryController::class, 'update'])->whereNumber('pegawai')->name('salary.update');
+            });
+        });
+
+        // Komponen gaji master
+        Route::prefix('komponen')->name('components.')->group(function () {
+            Route::get('/', [SalaryComponentController::class, 'index'])->name('index');
+
+            Route::middleware('permission:payroll.manage')->group(function () {
+                Route::post('/', [SalaryComponentController::class, 'store'])->name('store');
+                Route::get('/{komponen}/ubah', [SalaryComponentController::class, 'edit'])->whereNumber('komponen')->name('edit');
+                Route::put('/{komponen}', [SalaryComponentController::class, 'update'])->whereNumber('komponen')->name('update');
+                Route::delete('/{komponen}', [SalaryComponentController::class, 'destroy'])->whereNumber('komponen')->name('destroy');
+            });
+        });
+
+        // Periode penggajian
+        Route::prefix('periode')->name('periods.')->group(function () {
+            Route::get('/', [PayrollPeriodController::class, 'index'])->name('index');
+            Route::get('/{periode}', [PayrollPeriodController::class, 'show'])->whereNumber('periode')->name('show');
+            Route::get('/{periode}/rekap/cetak', [PayrollPeriodController::class, 'recap'])->whereNumber('periode')->name('recap');
+            Route::get('/{periode}/rekap/ekspor', [PayrollPeriodController::class, 'exportCsv'])->whereNumber('periode')->name('export');
+            Route::get('/{periode}/item/{item}/slip', [PayrollPeriodController::class, 'slip'])->whereNumber(['periode', 'item'])->name('slip');
+
+            Route::middleware('permission:payroll.manage')->group(function () {
+                Route::get('/baru', [PayrollPeriodController::class, 'create'])->name('create');
+                Route::post('/', [PayrollPeriodController::class, 'store'])->name('store');
+                Route::post('/{periode}/hitung', [PayrollPeriodController::class, 'hitung'])->whereNumber('periode')->name('hitung');
+                Route::post('/{periode}/finalisasi', [PayrollPeriodController::class, 'finalize'])->whereNumber('periode')->name('finalize');
+                Route::delete('/{periode}', [PayrollPeriodController::class, 'destroy'])->whereNumber('periode')->name('destroy');
+                Route::get('/{periode}/item/{item}/ubah', [PayrollPeriodController::class, 'editItem'])->whereNumber(['periode', 'item'])->name('items.edit');
+                Route::put('/{periode}/item/{item}', [PayrollPeriodController::class, 'updateItem'])->whereNumber(['periode', 'item'])->name('items.update');
+                Route::post('/{periode}/item/{item}/bayar', [PayrollPeriodController::class, 'payItem'])->whereNumber(['periode', 'item'])->name('items.pay');
+                Route::post('/{periode}/bayar-massal', [PayrollPeriodController::class, 'payMassal'])->whereNumber('periode')->name('pay-massal');
+            });
+        });
+
+        // Laporan penggajian
+        Route::prefix('laporan')->name('reports.')->group(function () {
+            Route::get('/', [PayrollReportController::class, 'index'])->name('index');
+            Route::get('/cetak', [PayrollReportController::class, 'print'])->name('print');
         });
     });
 

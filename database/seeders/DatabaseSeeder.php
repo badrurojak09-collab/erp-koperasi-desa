@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
             UmkmSeeder::class,
             UmkmUnitUsahaSeeder::class,
             PersuratanSeeder::class,
+            PayrollSeeder::class,
         ]);
     }
 }

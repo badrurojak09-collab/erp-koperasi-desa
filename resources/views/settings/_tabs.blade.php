@@ -12,6 +12,11 @@
             <x-icon name="file" /> Persuratan
         </a>
     @endcan
+    @can('payroll.manage')
+        <a href="{{ route('settings.payroll.index') }}" class="btn btn--sm {{ request()->routeIs('settings.payroll.*') ? 'btn--primary' : 'btn--ghost' }}">
+            <x-icon name="savings" /> Penggajian
+        </a>
+    @endcan
     @can('settings.manage')
         <a href="{{ route('settings.wa.index') }}" class="btn btn--sm {{ request()->routeIs('settings.wa.*') ? 'btn--primary' : 'btn--ghost' }}">
             <x-icon name="whatsapp" /> WhatsApp

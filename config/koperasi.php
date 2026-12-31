@@ -61,6 +61,18 @@ return [
         'surat_penandatangan_nip' => '',
         'surat_kaki' => 'Dokumen ini diterbitkan secara elektronik oleh koperasi dan sah tanpa tanda tangan basah.',
 
+        // Penggajian
+        'gaji_pokok_default' => '1500000',
+        'gaji_tunjangan_jabatan_default' => '300000',
+        'gaji_tunjangan_transport_default' => '150000',
+        'gaji_tunjangan_komunikasi_default' => '100000',
+        'gaji_potongan_bpjs_default' => '100000',
+        'gaji_potongan_koperasi_default' => '50000',
+        'gaji_judul_slip' => 'SLIP GAJI PEGAWAI',
+        'gaji_judul_rekap' => 'REKAP GAJI PEGAWAI',
+        'gaji_bendahara_nama' => '',
+        'gaji_ketua_nama' => '',
+
         // Tampilan
         'tema' => 'krem',
         'warna_aksen' => 'hutan',

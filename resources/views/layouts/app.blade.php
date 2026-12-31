@@ -108,6 +108,27 @@
                     </a>
                 @endcan
 
+                @can('payroll.view')
+                    <div class="nav-label">Penggajian</div>
+                    <a href="{{ route('payroll.employees.index') }}" class="nav-link {{ request()->routeIs('payroll.employees.*') ? 'is-active' : '' }}">
+                        <x-icon name="users" /> Pegawai
+                    </a>
+                    <a href="{{ route('payroll.components.index') }}" class="nav-link {{ request()->routeIs('payroll.components.*') ? 'is-active' : '' }}">
+                        <x-icon name="savings" /> Komponen Gaji
+                    </a>
+                    <a href="{{ route('payroll.periods.index') }}" class="nav-link {{ request()->routeIs('payroll.periods.*') ? 'is-active' : '' }}">
+                        <x-icon name="calendar" /> Periode Gaji
+                    </a>
+                    <a href="{{ route('payroll.reports.index') }}" class="nav-link {{ request()->routeIs('payroll.reports.*') ? 'is-active' : '' }}">
+                        <x-icon name="reports" /> Laporan Gaji
+                    </a>
+                    @can('payroll.manage')
+                        <a href="{{ route('settings.payroll.index') }}" class="nav-link {{ request()->routeIs('settings.payroll.*') ? 'is-active' : '' }}">
+                            <x-icon name="settings" /> Pengaturan Gaji
+                        </a>
+                    @endcan
+                @endcan
+
                 @can('letters.view')
                     <div class="nav-label">Persuratan</div>
                     <a href="{{ route('letters.index') }}" class="nav-link {{ request()->routeIs('letters.index') ? 'is-active' : '' }}">

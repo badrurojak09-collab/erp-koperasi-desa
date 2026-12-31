@@ -149,7 +149,7 @@ class SeederTest extends TestCase
         $this->assertGreaterThan(0, WaMessage::where('jenis', 'pinjaman_disetujui')->count());
 
         // Potongan 4: akuntansi, SHU 2025 final, unit usaha, dan aset.
-        $this->assertSame(31, Account::count());
+        $this->assertSame(33, Account::count()); // 31 akun lama + Utang Gaji + Beban Tunjangan
         $this->assertSame(1, Journal::where('sumber', 'saldo_awal')->count());
         $this->assertSame(1, Journal::where('sumber', 'penutup')->count());
         $this->assertDatabaseHas('period_closings', ['tahun' => 2025]);

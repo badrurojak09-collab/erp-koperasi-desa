@@ -45,6 +45,7 @@ class Journal extends Model
             'perjalanan' => 'Perjalanan Kendaraan',
             'umkm' => 'UMKM',
             'penutupan_simpanan' => 'Penutupan Simpanan',
+            'penggajian' => 'Penggajian',
         ];
     }
 
