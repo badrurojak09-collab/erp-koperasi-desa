@@ -21,6 +21,7 @@ class DatabaseSeeder extends Seeder
             UmkmUnitUsahaSeeder::class,
             PersuratanSeeder::class,
             PayrollSeeder::class,
+            CashBankSeeder::class,
         ]);
     }
 }

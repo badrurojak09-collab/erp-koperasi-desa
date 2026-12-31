@@ -78,6 +78,33 @@
                     @endcan
                 @endcan
 
+                @can('cashbank.view')
+                    <div class="nav-label">Kas &amp; Bank</div>
+                    <a href="{{ route('cashbank.index') }}" class="nav-link {{ request()->routeIs('cashbank.index') ? 'is-active' : '' }}">
+                        <x-icon name="accounting" /> Ringkasan Kas &amp; Bank
+                    </a>
+                    <a href="{{ route('cashbank.book') }}" class="nav-link {{ request()->routeIs('cashbank.book*') ? 'is-active' : '' }}">
+                        <x-icon name="savings" /> Buku Kas / Bank
+                    </a>
+                    <a href="{{ route('cashbank.accounts.index') }}" class="nav-link {{ request()->routeIs('cashbank.accounts.*') ? 'is-active' : '' }}">
+                        <x-icon name="settings" /> Akun Kas / Bank
+                    </a>
+                    <a href="{{ route('cashbank.transfers.index') }}" class="nav-link {{ request()->routeIs('cashbank.transfers.*') ? 'is-active' : '' }}">
+                        <x-icon name="upload" /> Transfer Antar Kas
+                    </a>
+                    <a href="{{ route('cashbank.reconciliations.index') }}" class="nav-link {{ request()->routeIs('cashbank.reconciliations.*') ? 'is-active' : '' }}">
+                        <x-icon name="clipboard" /> Rekonsiliasi Bank
+                    </a>
+                    <a href="{{ route('cashbank.cashflow.index') }}" class="nav-link {{ request()->routeIs('cashbank.cashflow.*') ? 'is-active' : '' }}">
+                        <x-icon name="reports" /> Laporan Arus Kas
+                    </a>
+                    @can('settings.manage')
+                        <a href="{{ route('settings.cashbank.index') }}" class="nav-link {{ request()->routeIs('settings.cashbank.*') ? 'is-active' : '' }}">
+                            <x-icon name="settings" /> Pengaturan Kas &amp; Bank
+                        </a>
+                    @endcan
+                @endcan
+
                 @if (auth()->user()->hasPermission('members.view') || auth()->user()->hasPermission('savings.view') || auth()->user()->hasPermission('wa.view'))
                     <div class="nav-label">Anggota &amp; Simpanan</div>
                     @can('members.view')

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Account extends Model
 {
@@ -47,6 +48,11 @@ class Account extends Model
     public function lines(): HasMany
     {
         return $this->hasMany(JournalLine::class);
+    }
+
+    public function cashSetting(): HasOne
+    {
+        return $this->hasOne(CashBankAccount::class, 'account_id');
     }
 
     public function jenisLabel(): string

@@ -13,8 +13,12 @@ use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\BackupController;
+use App\Http\Controllers\BankReconciliationController;
 use App\Http\Controllers\BusinessUnitController;
+use App\Http\Controllers\CashBankController;
 use App\Http\Controllers\CashDepositController;
+use App\Http\Controllers\CashFlowController;
+use App\Http\Controllers\CashTransferController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\EmployeeSalaryController;
@@ -45,6 +49,7 @@ use App\Http\Controllers\SalaryComponentController;
 use App\Http\Controllers\SaleController;
 use App\Http\Controllers\SavingsController;
 use App\Http\Controllers\SavingsCorrectionController;
+use App\Http\Controllers\SettingCashBankController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\SettingEmailController;
 use App\Http\Controllers\SettingPayrollController;
@@ -235,6 +240,45 @@ Route::middleware('auth')->group(function () {
             Route::get('/jurnal', [JournalController::class, 'index'])->name('journals.index');
             Route::get('/jurnal/{journal}', [JournalController::class, 'show'])->name('journals.show');
         });
+    });
+
+    // Modul buku kas & bank (rekening, transfer, rekonsiliasi, arus kas)
+    Route::prefix('kas-bank')->name('cashbank.')->group(function () {
+        Route::middleware('permission:cashbank.view')->group(function () {
+            Route::get('/', [CashBankController::class, 'index'])->name('index');
+            Route::get('/buku', [CashBankController::class, 'book'])->name('book');
+            Route::get('/buku/cetak', [CashBankController::class, 'bookPrint'])->name('book.print');
+            Route::get('/akun', [CashBankController::class, 'accounts'])->name('accounts.index');
+            Route::get('/transfer', [CashTransferController::class, 'index'])->name('transfers.index');
+            Route::get('/transfer/{transfer}', [CashTransferController::class, 'show'])->whereNumber('transfer')->name('transfers.show');
+            Route::get('/transfer/{transfer}/cetak', [CashTransferController::class, 'print'])->whereNumber('transfer')->name('transfers.print');
+            Route::get('/rekonsiliasi', [BankReconciliationController::class, 'index'])->name('reconciliations.index');
+            Route::get('/rekonsiliasi/{rekonsiliasi}/cetak', [BankReconciliationController::class, 'print'])->whereNumber('rekonsiliasi')->name('reconciliations.print');
+            Route::get('/arus-kas', [CashFlowController::class, 'index'])->name('cashflow.index');
+            Route::get('/arus-kas/cetak', [CashFlowController::class, 'print'])->name('cashflow.print');
+        });
+
+        Route::middleware('permission:cashbank.manage')->group(function () {
+            Route::match(['put', 'post'], '/akun/{account}', [CashBankController::class, 'updateAccount'])->whereNumber('account')->name('accounts.update');
+        });
+
+        Route::middleware('permission:cashbank.transfer')->group(function () {
+            Route::get('/transfer/baru', [CashTransferController::class, 'create'])->name('transfers.create');
+            Route::post('/transfer', [CashTransferController::class, 'store'])->name('transfers.store');
+        });
+
+        Route::middleware('permission:cashbank.reconcile')->group(function () {
+            Route::get('/rekonsiliasi/baru', [BankReconciliationController::class, 'create'])->name('reconciliations.create');
+            Route::post('/rekonsiliasi', [BankReconciliationController::class, 'store'])->name('reconciliations.store');
+            Route::get('/rekonsiliasi/{rekonsiliasi}/ubah', [BankReconciliationController::class, 'edit'])->whereNumber('rekonsiliasi')->name('reconciliations.edit');
+            Route::match(['put', 'post'], '/rekonsiliasi/{rekonsiliasi}', [BankReconciliationController::class, 'update'])->whereNumber('rekonsiliasi')->name('reconciliations.update');
+            Route::post('/rekonsiliasi/{rekonsiliasi}/selesai', [BankReconciliationController::class, 'complete'])->whereNumber('rekonsiliasi')->name('reconciliations.complete');
+        });
+    });
+
+    Route::middleware('permission:settings.manage')->prefix('pengaturan/kas-bank')->name('settings.cashbank.')->group(function () {
+        Route::get('/', [SettingCashBankController::class, 'index'])->name('index');
+        Route::put('/', [SettingCashBankController::class, 'update'])->name('update');
     });
 
     // Modul unit usaha

@@ -8,6 +8,7 @@ use App\Models\AssetDepreciation;
 use App\Models\AssetMutation;
 use App\Models\AssetTrip;
 use App\Models\CashDeposit;
+use App\Models\CashTransfer;
 use App\Models\Journal;
 use App\Models\JournalLine;
 use App\Models\Loan;
@@ -1944,5 +1945,39 @@ class AccountingService
             'keterangan' => $keterangan,
             'created_by' => $payment->created_by,
         ], $baris, true);
+    }
+
+    /**
+     * Jurnal otomatis transfer antar kas/bank: akun tujuan debit, akun asal kredit.
+     */
+    public function dariTransferKas(CashTransfer $transfer): ?Journal
+    {
+        $transfer->loadMissing(['dariAkun', 'keAkun']);
+        $dari = $transfer->dariAkun;
+        $ke = $transfer->keAkun;
+        $jumlah = round((float) $transfer->jumlah, 2);
+
+        if (! $dari || ! $ke || $dari->id === $ke->id || $jumlah <= 0) {
+            return null;
+        }
+
+        $keterangan = 'Transfer kas/bank '.$transfer->nomor.': '.$dari->nama.' ke '.$ke->nama;
+        if (filled($transfer->keterangan)) {
+            $keterangan .= ' — '.trim((string) $transfer->keterangan);
+        }
+
+        return $this->jurnalOtomatis(
+            Carbon::parse($transfer->tanggal)->toDateString(),
+            'transfer_kas',
+            $transfer->nomor,
+            $transfer->getMorphClass(),
+            $transfer->id,
+            [
+                ['account_id' => $ke->id, 'debit' => $jumlah, 'keterangan' => 'Transfer masuk dari '.$dari->nama],
+                ['account_id' => $dari->id, 'kredit' => $jumlah, 'keterangan' => 'Transfer keluar ke '.$ke->nama],
+            ],
+            $keterangan,
+            $transfer->created_by,
+        );
     }
 }

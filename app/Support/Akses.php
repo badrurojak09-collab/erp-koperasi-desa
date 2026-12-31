@@ -17,6 +17,7 @@ class Akses
             'Simpanan' => ['savings.'],
             'Pinjaman' => ['loans.'],
             'Akuntansi' => ['accounting.'],
+            'Kas & Bank' => ['cashbank.'],
             'Unit Usaha' => ['business.', 'umkm.'],
             'Aset' => ['assets.'],
             'Persuratan' => ['letters.'],

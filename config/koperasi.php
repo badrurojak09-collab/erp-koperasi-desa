@@ -73,6 +73,17 @@ return [
         'gaji_bendahara_nama' => '',
         'gaji_ketua_nama' => '',
 
+        // Buku kas & bank
+        'kas_akun_kas_default' => '1-1101',
+        'kas_akun_bank_default' => '1-1102',
+        'kas_format_nomor_transfer' => 'TRF-{tahun}{bulan}-{urut}',
+        'kas_judul_buku' => 'BUKU KAS / BANK',
+        'kas_judul_transfer' => 'BUKTI TRANSFER ANTAR KAS / BANK',
+        'kas_judul_rekonsiliasi' => 'LEMBAR REKONSILIASI BANK',
+        'kas_judul_arus_kas' => 'LAPORAN ARUS KAS',
+        'kas_bendahara_nama' => '',
+        'kas_ketua_nama' => '',
+
         // Manajemen pengguna dan peran
         'users_password_min' => '8',
         'users_session_idle_minutes' => '30',
@@ -154,6 +165,10 @@ return [
         'pengguna' => [
             'judul' => 'Manajemen Pengguna',
             'kolom' => ['users_password_min', 'users_session_idle_minutes', 'users_force_password_change', 'users_protected_permissions'],
+        ],
+        'kas_bank' => [
+            'judul' => 'Buku Kas & Bank',
+            'kolom' => ['kas_akun_kas_default', 'kas_akun_bank_default', 'kas_format_nomor_transfer', 'kas_judul_buku', 'kas_judul_transfer', 'kas_judul_rekonsiliasi', 'kas_judul_arus_kas', 'kas_bendahara_nama', 'kas_ketua_nama'],
         ],
     ],
 

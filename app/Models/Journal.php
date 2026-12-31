@@ -46,6 +46,7 @@ class Journal extends Model
             'umkm' => 'UMKM',
             'penutupan_simpanan' => 'Penutupan Simpanan',
             'penggajian' => 'Penggajian',
+            'transfer_kas' => 'Transfer Antar Kas/Bank',
         ];
     }
 
