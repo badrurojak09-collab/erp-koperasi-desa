@@ -7,6 +7,11 @@
             <x-icon name="file" /> Email / SMTP
         </a>
     @endcan
+    @can('letters.settings')
+        <a href="{{ route('settings.persuratan.index') }}" class="btn btn--sm {{ request()->routeIs('settings.persuratan.*') ? 'btn--primary' : 'btn--ghost' }}">
+            <x-icon name="file" /> Persuratan
+        </a>
+    @endcan
     @can('settings.manage')
         <a href="{{ route('settings.wa.index') }}" class="btn btn--sm {{ request()->routeIs('settings.wa.*') ? 'btn--primary' : 'btn--ghost' }}">
             <x-icon name="whatsapp" /> WhatsApp

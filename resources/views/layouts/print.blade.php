@@ -142,6 +142,47 @@
 
         .doc-title__no { margin-top: 4px; font-size: 12.5px; color: #444; }
 
+        .surat-isi {
+            margin: 4px 0 16px;
+            line-height: 1.65;
+            overflow-wrap: anywhere;
+        }
+
+        .surat-isi p { margin: 0 0 9px; }
+        .surat-isi ul, .surat-isi ol { margin: 0 0 9px; padding-left: 22px; }
+
+        .surat-tembusan {
+            margin-top: 12px;
+            font-size: 11.5px;
+            color: #333;
+            line-height: 1.5;
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+
+        .ttd-tunggal {
+            width: min(300px, 100%);
+            margin-left: auto;
+            text-align: center;
+        }
+
+        .ttd-tunggal .ttd__jabatan {
+            min-height: 0;
+            display: block;
+        }
+
+        .kaki-surat {
+            margin-top: 18px;
+            padding-top: 8px;
+            border-top: 1px dashed #bdbdbd;
+            font-size: 10.5px;
+            color: #555;
+            text-align: center;
+            line-height: 1.45;
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+
         .doc-body { position: relative; }
 
         .stamp {

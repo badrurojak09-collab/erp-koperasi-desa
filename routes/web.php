@@ -16,7 +16,12 @@ use App\Http\Controllers\BackupController;
 use App\Http\Controllers\BusinessUnitController;
 use App\Http\Controllers\CashDepositController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\IncomingLetterController;
 use App\Http\Controllers\JournalController;
+use App\Http\Controllers\LetterAgendaController;
+use App\Http\Controllers\LetterArchiveController;
+use App\Http\Controllers\LetterController;
+use App\Http\Controllers\LetterTypeController;
 use App\Http\Controllers\LoanCollateralController;
 use App\Http\Controllers\LoanController;
 use App\Http\Controllers\LoanDisbursementController;
@@ -26,6 +31,7 @@ use App\Http\Controllers\MemberClosureController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\ModuleController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\OutgoingLetterController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\PurchaseController;
 use App\Http\Controllers\RatController;
@@ -35,6 +41,7 @@ use App\Http\Controllers\SavingsController;
 use App\Http\Controllers\SavingsCorrectionController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\SettingEmailController;
+use App\Http\Controllers\SettingPersuratanController;
 use App\Http\Controllers\SettingWaController;
 use App\Http\Controllers\ShuController;
 use App\Http\Controllers\StockAdjustmentController;
@@ -393,6 +400,12 @@ Route::middleware('auth')->group(function () {
         Route::post('/pengaturan/email/tes', [SettingEmailController::class, 'kirimTes'])->name('settings.email.test');
     });
 
+    // Pengaturan persuratan (format nomor, template, penandatangan default, kaki surat)
+    Route::middleware('permission:letters.settings')->prefix('pengaturan/persuratan')->name('settings.persuratan.')->group(function () {
+        Route::get('/', [SettingPersuratanController::class, 'index'])->name('index');
+        Route::put('/', [SettingPersuratanController::class, 'update'])->name('update');
+    });
+
     // Pengaturan WhatsApp (template, nomor koperasi, aktif/nonaktif per kejadian)
     Route::middleware('permission:settings.manage')->prefix('pengaturan/whatsapp')->name('settings.wa.')->group(function () {
         Route::get('/', [SettingWaController::class, 'index'])->name('index');
@@ -419,6 +432,73 @@ Route::middleware('auth')->group(function () {
     Route::middleware('permission:logs.view')->prefix('log-aktivitas')->name('logs.')->group(function () {
         Route::get('/', [ActivityLogController::class, 'index'])->name('index');
         Route::get('/ekspor', [ActivityLogController::class, 'export'])->name('export');
+    });
+
+    // Modul administrasi & persuratan
+    Route::prefix('persuratan')->name('letters.')->middleware('permission:letters.view')->group(function () {
+        Route::get('/', [LetterController::class, 'index'])->name('index');
+
+        // Surat keluar
+        Route::prefix('surat-keluar')->name('outgoing.')->group(function () {
+            Route::get('/', [OutgoingLetterController::class, 'index'])->name('index');
+            Route::get('/{surat}/cetak', [OutgoingLetterController::class, 'print'])->whereNumber('surat')->name('print');
+            Route::get('/{surat}/lampiran', [OutgoingLetterController::class, 'attachment'])->whereNumber('surat')->name('attachment');
+            Route::get('/{surat}', [OutgoingLetterController::class, 'show'])->whereNumber('surat')->name('show');
+
+            Route::middleware('permission:letters.manage')->group(function () {
+                Route::get('/baru', [OutgoingLetterController::class, 'create'])->name('create');
+                Route::post('/', [OutgoingLetterController::class, 'store'])->name('store');
+                Route::get('/{surat}/ubah', [OutgoingLetterController::class, 'edit'])->whereNumber('surat')->name('edit');
+                Route::put('/{surat}', [OutgoingLetterController::class, 'update'])->whereNumber('surat')->name('update');
+                Route::delete('/{surat}', [OutgoingLetterController::class, 'destroy'])->whereNumber('surat')->name('destroy');
+                Route::post('/{surat}/kirim', [OutgoingLetterController::class, 'send'])->whereNumber('surat')->name('send');
+                Route::post('/{surat}/arsipkan', [OutgoingLetterController::class, 'archive'])->whereNumber('surat')->name('archive');
+            });
+
+            Route::middleware('permission:letters.sign')->group(function () {
+                Route::post('/{surat}/tandatangani', [OutgoingLetterController::class, 'sign'])->whereNumber('surat')->name('sign');
+            });
+        });
+
+        // Surat masuk & disposisi
+        Route::prefix('surat-masuk')->name('incoming.')->group(function () {
+            Route::get('/', [IncomingLetterController::class, 'index'])->name('index');
+            Route::get('/{masuk}/berkas', [IncomingLetterController::class, 'attachment'])->whereNumber('masuk')->name('attachment');
+            Route::get('/{masuk}', [IncomingLetterController::class, 'show'])->whereNumber('masuk')->name('show');
+
+            Route::middleware('permission:letters.manage')->group(function () {
+                Route::get('/baru', [IncomingLetterController::class, 'create'])->name('create');
+                Route::post('/', [IncomingLetterController::class, 'store'])->name('store');
+                Route::get('/{masuk}/ubah', [IncomingLetterController::class, 'edit'])->whereNumber('masuk')->name('edit');
+                Route::put('/{masuk}', [IncomingLetterController::class, 'update'])->whereNumber('masuk')->name('update');
+                Route::delete('/{masuk}', [IncomingLetterController::class, 'destroy'])->whereNumber('masuk')->name('destroy');
+                Route::post('/{masuk}/disposisi', [IncomingLetterController::class, 'storeDisposition'])->whereNumber('masuk')->name('disposition.store');
+                Route::put('/{masuk}/disposisi/{disposisi}', [IncomingLetterController::class, 'updateDisposition'])->whereNumber(['masuk', 'disposisi'])->name('disposition.update');
+                Route::delete('/{masuk}/disposisi/{disposisi}', [IncomingLetterController::class, 'destroyDisposition'])->whereNumber(['masuk', 'disposisi'])->name('disposition.destroy');
+            });
+        });
+
+        // Arsip gabungan
+        Route::prefix('arsip')->name('archive.')->group(function () {
+            Route::get('/', [LetterArchiveController::class, 'index'])->name('index');
+            Route::get('/ekspor', [LetterArchiveController::class, 'export'])->name('export');
+            Route::post('/retensi', [LetterArchiveController::class, 'retention'])->middleware('permission:letters.manage')->name('retention');
+        });
+
+        // Buku agenda
+        Route::prefix('buku-agenda')->name('agenda.')->group(function () {
+            Route::get('/', [LetterAgendaController::class, 'index'])->name('index');
+            Route::get('/cetak', [LetterAgendaController::class, 'print'])->name('print');
+        });
+
+        // Jenis surat
+        Route::middleware('permission:letters.manage')->prefix('jenis')->name('types.')->group(function () {
+            Route::get('/', [LetterTypeController::class, 'index'])->name('index');
+            Route::post('/', [LetterTypeController::class, 'store'])->name('store');
+            Route::get('/{jenis}/ubah', [LetterTypeController::class, 'edit'])->whereNumber('jenis')->name('edit');
+            Route::put('/{jenis}', [LetterTypeController::class, 'update'])->whereNumber('jenis')->name('update');
+            Route::delete('/{jenis}', [LetterTypeController::class, 'destroy'])->whereNumber('jenis')->name('destroy');
+        });
     });
 
     // Menu modul potongan berikutnya (halaman siap isi)

@@ -108,6 +108,30 @@
                     </a>
                 @endcan
 
+                @can('letters.view')
+                    <div class="nav-label">Persuratan</div>
+                    <a href="{{ route('letters.index') }}" class="nav-link {{ request()->routeIs('letters.index') ? 'is-active' : '' }}">
+                        <x-icon name="file" /> Ringkasan Persuratan
+                    </a>
+                    <a href="{{ route('letters.outgoing.index') }}" class="nav-link {{ request()->routeIs('letters.outgoing.*') ? 'is-active' : '' }}">
+                        <x-icon name="upload" /> Surat Keluar
+                    </a>
+                    <a href="{{ route('letters.incoming.index') }}" class="nav-link {{ request()->routeIs('letters.incoming.*') ? 'is-active' : '' }}">
+                        <x-icon name="download" /> Surat Masuk
+                    </a>
+                    <a href="{{ route('letters.archive.index') }}" class="nav-link {{ request()->routeIs('letters.archive.*') ? 'is-active' : '' }}">
+                        <x-icon name="box" /> Arsip Surat
+                    </a>
+                    <a href="{{ route('letters.agenda.index') }}" class="nav-link {{ request()->routeIs('letters.agenda.*') ? 'is-active' : '' }}">
+                        <x-icon name="clipboard" /> Buku Agenda
+                    </a>
+                    @can('letters.manage')
+                        <a href="{{ route('letters.types.index') }}" class="nav-link {{ request()->routeIs('letters.types.*') ? 'is-active' : '' }}">
+                            <x-icon name="settings" /> Jenis Surat
+                        </a>
+                    @endcan
+                @endcan
+
                 @if (auth()->user()->hasPermission('business.view') || auth()->user()->hasPermission('umkm.view') || auth()->user()->hasPermission('umkm.report'))
                     <div class="nav-label">Unit Usaha &amp; UMKM</div>
                     @can('business.view')

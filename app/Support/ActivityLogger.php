@@ -22,6 +22,7 @@ class ActivityLogger
             'unit_usaha' => 'Unit Usaha',
             'umkm' => 'UMKM',
             'aset' => 'Manajemen Aset',
+            'persuratan' => 'Persuratan',
             'akuntansi' => 'Kas & Akuntansi',
             'pengaturan' => 'Pengaturan',
             'pengguna' => 'Pengguna',
@@ -56,6 +57,13 @@ class ActivityLogger
             'ekspor_log' => 'log',
             'siapkan_rat' => 'laporan',
             'perjalanan_kendaraan' => 'aset', 'selesai_perjalanan' => 'aset',
+            'tambah_surat_keluar' => 'persuratan', 'ubah_surat_keluar' => 'persuratan', 'hapus_surat_keluar' => 'persuratan',
+            'tandatangani_surat' => 'persuratan', 'kirim_surat' => 'persuratan', 'arsipkan_surat' => 'persuratan',
+            'tambah_surat_masuk' => 'persuratan', 'ubah_surat_masuk' => 'persuratan', 'hapus_surat_masuk' => 'persuratan',
+            'disposisi_surat' => 'persuratan', 'ubah_disposisi_surat' => 'persuratan', 'hapus_disposisi_surat' => 'persuratan',
+            'retensi_arsip' => 'persuratan', 'ekspor_arsip_surat' => 'persuratan',
+            'ubah_pengaturan_persuratan' => 'persuratan',
+            'tambah_jenis_surat' => 'persuratan', 'ubah_jenis_surat' => 'persuratan', 'hapus_jenis_surat' => 'persuratan',
             'tambah_kategori_aset' => 'aset', 'ubah_kategori_aset' => 'aset',
             'tambah_aset' => 'aset', 'ubah_aset' => 'aset',
             'tambah_unit_usaha' => 'unit_usaha', 'ubah_unit_usaha' => 'unit_usaha',
@@ -103,6 +111,11 @@ class ActivityLogger
             'akun' => 'akuntansi',
             'shu' => 'akuntansi',
             'rat' => 'laporan',
+            'surat' => 'persuratan',
+            'disposisi' => 'persuratan',
+            'retensi' => 'persuratan',
+            'jenis_surat' => 'persuratan',
+            'persuratan' => 'persuratan',
         ];
 
         foreach ($aturan as $kata => $modul) {

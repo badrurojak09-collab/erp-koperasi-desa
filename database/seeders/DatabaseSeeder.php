@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             AssetTripSeeder::class,
             UmkmSeeder::class,
             UmkmUnitUsahaSeeder::class,
+            PersuratanSeeder::class,
         ]);
     }
 }

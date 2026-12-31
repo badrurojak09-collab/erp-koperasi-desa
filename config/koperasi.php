@@ -53,6 +53,14 @@ return [
         'shu_pembangunan' => '5',
         'shu_sosial' => '10',
 
+        // Persuratan
+        'format_nomor_surat' => '{nomor}/{kode}/{romawi}/{tahun}',
+        'format_agenda_masuk' => 'AG-{nomor}/{romawi}/{tahun}',
+        'surat_penandatangan_id' => '',
+        'surat_penandatangan_jabatan' => 'Ketua Koperasi',
+        'surat_penandatangan_nip' => '',
+        'surat_kaki' => 'Dokumen ini diterbitkan secara elektronik oleh koperasi dan sah tanpa tanda tangan basah.',
+
         // Tampilan
         'tema' => 'krem',
         'warna_aksen' => 'hutan',
