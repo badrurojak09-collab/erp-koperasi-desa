@@ -6,20 +6,36 @@
     var body = document.body;
     var tombolMenu = document.querySelectorAll('[data-sidebar-toggle]');
 
+    function perbaruiAria() {
+        var terbuka = body.classList.contains('sidebar-open');
+        tombolMenu.forEach(function (el) {
+            el.setAttribute('aria-expanded', terbuka ? 'true' : 'false');
+        });
+    }
+
     function tutupSidebar() {
         body.classList.remove('sidebar-open');
+        perbaruiAria();
     }
 
     tombolMenu.forEach(function (el) {
         el.addEventListener('click', function () {
             body.classList.toggle('sidebar-open');
+            perbaruiAria();
         });
     });
 
-    var overlay = document.querySelector('.sidebar-overlay');
-    if (overlay) {
-        overlay.addEventListener('click', tutupSidebar);
-    }
+    document.querySelectorAll('[data-sidebar-close]').forEach(function (el) {
+        el.addEventListener('click', tutupSidebar);
+    });
+
+    document.querySelectorAll('.sidebar__nav .nav-link').forEach(function (el) {
+        el.addEventListener('click', function () {
+            if (window.matchMedia('(max-width: 960px)').matches) {
+                tutupSidebar();
+            }
+        });
+    });
 
     document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') {

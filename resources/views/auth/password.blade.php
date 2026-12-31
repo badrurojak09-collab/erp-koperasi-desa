@@ -11,12 +11,12 @@
         </div>
     </div>
 
-    <div class="card" style="max-width: 560px;">
+    <div class="card card--narrow">
         <form method="POST" action="{{ route('password.update') }}" novalidate>
             @csrf
             @method('PUT')
 
-            <div class="stack" style="gap: 16px;">
+            <div class="stack">
                 <div class="field">
                     <label for="current_password">Kata Sandi Saat Ini</label>
                     <input type="password" id="current_password" name="current_password"

@@ -75,6 +75,12 @@ class DashboardController extends Controller
 
         $aktivitas = ActivityLog::with('user')->latest()->limit(8)->get();
         $anggotaTerbaru = Member::orderByDesc('tanggal_masuk')->orderByDesc('id')->limit(5)->get();
+        $transaksiTerbaru = SavingsTransaction::with('member')
+            ->where('status', 'sah')
+            ->orderByDesc('tanggal')
+            ->orderByDesc('id')
+            ->limit(6)
+            ->get();
         $simpananBulanIni = (float) SavingsTransaction::where('status', 'sah')
             ->whereDate('tanggal', '>=', now()->startOfMonth()->toDateString())
             ->whereDate('tanggal', '<=', now()->endOfMonth()->toDateString())
@@ -101,6 +107,7 @@ class DashboardController extends Controller
             'nilaiMaks' => $nilaiMaks,
             'aktivitas' => $aktivitas,
             'anggotaTerbaru' => $anggotaTerbaru,
+            'transaksiTerbaru' => $transaksiTerbaru,
             'bulanIni' => Carbon::now()->translatedFormat('F Y'),
         ]);
     }

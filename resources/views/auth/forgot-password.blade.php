@@ -4,19 +4,7 @@
 
 @section('content')
     <div class="auth-card">
-        <div class="auth-brand">
-            <div class="auth-brand__emblem">
-                @if (! empty($koperasi['logo_path']))
-                    <img src="{{ asset($koperasi['logo_path']) }}" alt="Logo {{ $koperasi['nama_koperasi'] }}">
-                @else
-                    {{ mb_strtoupper(mb_substr($koperasi['nama_koperasi'], 0, 1)) }}
-                @endif
-            </div>
-            <div>
-                <h1>{{ $koperasi['nama_koperasi'] }}</h1>
-                <p>ERP Koperasi Desa</p>
-            </div>
-        </div>
+        @include('auth._brand')
 
         <h2>Lupa Kata Sandi</h2>
         <p class="auth-card__sub">Masukkan email akun Anda. Kami akan mengirim tautan untuk membuat kata sandi baru.</p>
@@ -25,6 +13,13 @@
             <div class="alert alert--success" role="status">
                 <x-icon name="check-circle" />
                 <div>{{ session('status') }}</div>
+            </div>
+        @endif
+
+        @if ($errors->any())
+            <div class="alert alert--error" role="alert">
+                <x-icon name="alert" />
+                <div>{{ $errors->first() }}</div>
             </div>
         @endif
 
@@ -52,8 +47,8 @@
             </button>
         </form>
 
-        <p class="hint" style="margin-top: 14px; text-align: center;">
-            <a href="{{ route('login') }}">Kembali ke halaman masuk</a>
+        <p class="auth-card__foot">
+            <a href="{{ route('login') }}" class="auth-link">&larr; Kembali ke halaman masuk</a>
         </p>
     </div>
 @endsection

@@ -63,6 +63,33 @@
         'perjalanan_kendaraan' => 'map-pin',
         'selesai_perjalanan' => 'map-pin',
     ];
+
+    $labelSumbu = function ($nilai) {
+        if ($nilai >= 1000000000) {
+            return 'Rp '.angka($nilai / 1000000000, 1).' M';
+        }
+        if ($nilai >= 1000000) {
+            return 'Rp '.angka($nilai / 1000000, 1).' jt';
+        }
+        if ($nilai >= 1000) {
+            return 'Rp '.angka($nilai / 1000, 0).' rb';
+        }
+
+        return 'Rp '.angka($nilai, 0);
+    };
+
+    $svgW = 680;
+    $svgH = 230;
+    $padL = 56;
+    $padR = 12;
+    $padT = 16;
+    $padB = 36;
+    $plotW = $svgW - $padL - $padR;
+    $plotH = $svgH - $padT - $padB;
+    $maksGrafik = max(1, (float) $nilaiMaks);
+    $jumlahBulan = max(count($grafik), 1);
+    $slot = $plotW / $jumlahBulan;
+    $lebarBar = min(22, $slot * 0.24);
 @endphp
 
 @section('content')
@@ -96,7 +123,8 @@
         </div>
     </div>
 
-    <div class="grid grid--stats">
+    <div class="dash-section-title">Ringkasan Anggota &amp; Simpan Pinjam</div>
+    <div class="dash-kpi">
         <div class="card stat">
             <div class="stat__top">
                 <span class="stat__label">Jumlah Anggota</span>
@@ -126,23 +154,62 @@
             </div>
             <div class="stat__value">{{ angka($pinjamanBerjalan) }} <span style="font-size: 14px; font-family: var(--font-sans); font-weight: 500; color: var(--muted);">akad</span></div>
             <div class="stat__meta">
-                Sisa pokok: <strong style="color: var(--ink);">{{ rupiah($sisaPinjaman) }}</strong>
-                &middot; Tunggakan: <strong style="color: var(--danger);">{{ rupiah($tunggakanPinjaman) }}</strong>
+                Sisa pokok: <strong style="color: var(--ink);">{{ rupiah($sisaPinjaman) }}</strong><br>
+                Disalurkan: {{ rupiah($totalPinjaman) }} &middot; {{ angka($pengajuanPinjaman) }} pengajuan menunggu
             </div>
         </div>
 
         <div class="card stat">
             <div class="stat__top">
-                <span class="stat__label">Pinjaman Disalurkan</span>
-                <span class="stat__icon stat__icon--gold"><x-icon name="reports" /></span>
+                <span class="stat__label">Tunggakan Pinjaman</span>
+                <span class="stat__icon stat__icon--gold"><x-icon name="alert" /></span>
             </div>
-            <div class="stat__value stat__value--sm">{{ rupiah($totalPinjaman) }}</div>
-            <div class="stat__meta">Akumulasi pinjaman berjalan dan lunas &middot; {{ angka($pengajuanPinjaman) }} pengajuan menunggu</div>
+            <div class="stat__value stat__value--sm {{ $tunggakanPinjaman > 0 ? 'text-danger' : '' }}">{{ rupiah($tunggakanPinjaman) }}</div>
+            <div class="stat__meta">
+                Tunggakan: <strong class="{{ $tunggakanPinjaman > 0 ? 'text-danger' : '' }}">{{ rupiah($tunggakanPinjaman) }}</strong><br>
+                Jatuh tempo bulan ini: {{ rupiah($jatuhTempoPinjaman) }}
+            </div>
         </div>
     </div>
 
     @can('accounting.view')
-        <div class="card" style="margin-bottom: 18px;">
+        <div class="dash-section-title">Kas, Laba &amp; SHU Berjalan</div>
+        <div class="dash-kpi">
+            <div class="card stat">
+                <div class="stat__top">
+                    <span class="stat__label">Kas</span>
+                    <span class="stat__icon"><x-icon name="savings" /></span>
+                </div>
+                <div class="stat__value stat__value--sm">{{ rupiah($ringkasanAkuntansi['kas']) }}</div>
+                <div class="stat__meta">Saldo kas tunai koperasi</div>
+            </div>
+            <div class="card stat">
+                <div class="stat__top">
+                    <span class="stat__label">Bank</span>
+                    <span class="stat__icon"><x-icon name="accounting" /></span>
+                </div>
+                <div class="stat__value stat__value--sm">{{ rupiah($ringkasanAkuntansi['bank']) }}</div>
+                <div class="stat__meta">Saldo rekening bank koperasi</div>
+            </div>
+            <div class="card stat">
+                <div class="stat__top">
+                    <span class="stat__label">Laba / Rugi Bulan Ini</span>
+                    <span class="stat__icon {{ $ringkasanAkuntansi['laba_bulan_ini'] < 0 ? 'stat__icon--gold' : '' }}"><x-icon name="reports" /></span>
+                </div>
+                <div class="stat__value stat__value--sm {{ $ringkasanAkuntansi['laba_bulan_ini'] < 0 ? 'text-danger' : '' }}">{{ rupiah($ringkasanAkuntansi['laba_bulan_ini']) }}</div>
+                <div class="stat__meta">Pendapatan dikurangi beban bulan berjalan</div>
+            </div>
+            <div class="card stat">
+                <div class="stat__top">
+                    <span class="stat__label">SHU Berjalan Tahun Ini</span>
+                    <span class="stat__icon stat__icon--gold"><x-icon name="sparkle" /></span>
+                </div>
+                <div class="stat__value stat__value--sm {{ $ringkasanAkuntansi['shu_berjalan'] < 0 ? 'text-danger' : '' }}">{{ rupiah($ringkasanAkuntansi['shu_berjalan']) }}</div>
+                <div class="stat__meta">Sisa hasil usaha sebelum pembagian akhir tahun</div>
+            </div>
+        </div>
+
+        <div class="card mt-4">
             <div class="card__head">
                 <div>
                     <h2>Kinerja Unit Usaha Tahun Ini</h2>
@@ -173,37 +240,9 @@
                 </div>
             </div>
         </div>
-
-        <div class="card" style="margin-bottom: 18px;">
-            <div class="card__head">
-                <div>
-                    <h2>Kas, Laba &amp; SHU Berjalan</h2>
-                    <p>Ringkasan dari jurnal akuntansi per {{ tanggal_indo(now()) }}.</p>
-                </div>
-                <a href="{{ route('accounting.index') }}" class="card__link">Buka akuntansi &rarr;</a>
-            </div>
-            <div class="summary-row summary-row--4">
-                <div class="summary-box">
-                    <div class="summary-box__label">Kas</div>
-                    <div class="summary-box__value">{{ rupiah($ringkasanAkuntansi['kas']) }}</div>
-                </div>
-                <div class="summary-box">
-                    <div class="summary-box__label">Bank</div>
-                    <div class="summary-box__value">{{ rupiah($ringkasanAkuntansi['bank']) }}</div>
-                </div>
-                <div class="summary-box {{ $ringkasanAkuntansi['laba_bulan_ini'] < 0 ? 'summary-box--danger' : 'summary-box--success' }}">
-                    <div class="summary-box__label">Laba / Rugi Bulan Ini</div>
-                    <div class="summary-box__value">{{ rupiah($ringkasanAkuntansi['laba_bulan_ini']) }}</div>
-                </div>
-                <div class="summary-box {{ $ringkasanAkuntansi['shu_berjalan'] < 0 ? 'summary-box--danger' : '' }}">
-                    <div class="summary-box__label">SHU Berjalan Tahun Ini</div>
-                    <div class="summary-box__value">{{ rupiah($ringkasanAkuntansi['shu_berjalan']) }}</div>
-                </div>
-            </div>
-        </div>
     @endcan
 
-    <div class="grid grid--dashboard">
+    <div class="grid grid--dashboard mt-4">
         <div class="stack">
             <div class="card">
                 <div class="card__head">
@@ -213,17 +252,36 @@
                     </div>
                 </div>
 
-                <div class="chart" role="img" aria-label="Grafik batang simpanan bersih dan pinjaman dicairkan selama enam bulan terakhir">
-                    @foreach ($grafik as $g)
-                        <div class="chart__group" title="{{ $g['label'] }} {{ $g['tahun'] }} — Simpanan: {{ rupiah($g['simpanan']) }}, Pinjaman: {{ rupiah($g['pinjaman']) }}">
-                            <div class="chart__bars">
-                                <div class="chart__bar chart__bar--simpanan" style="height: {{ max($g['tinggi_simpanan'], 1) }}%;"></div>
-                                <div class="chart__bar chart__bar--pinjaman" style="height: {{ max($g['tinggi_pinjaman'], 1) }}%;"></div>
-                            </div>
-                            <span class="chart__label">{{ $g['label'] }}</span>
-                        </div>
+                <svg class="chart-svg" viewBox="0 0 {{ $svgW }} {{ $svgH }}" role="img" aria-label="Grafik batang simpanan bersih dan pinjaman dicairkan selama enam bulan terakhir">
+                    @for ($i = 0; $i <= 4; $i++)
+                        @php
+                            $y = $padT + ($plotH / 4) * $i;
+                            $nilaiSumbu = $maksGrafik * (1 - $i / 4);
+                        @endphp
+                        <line x1="{{ $padL }}" y1="{{ $y }}" x2="{{ $svgW - $padR }}" y2="{{ $y }}" class="chart-svg__grid" />
+                        <text x="{{ $padL - 8 }}" y="{{ $y + 3 }}" text-anchor="end" class="chart-svg__value">{{ $labelSumbu($nilaiSumbu) }}</text>
+                    @endfor
+
+                    @foreach ($grafik as $idx => $g)
+                        @php
+                            $cx = $padL + ($slot * $idx) + ($slot / 2);
+                            $hS = max(0, (float) $g['simpanan']) / $maksGrafik * $plotH;
+                            $hP = max(0, (float) $g['pinjaman']) / $maksGrafik * $plotH;
+                            $yS = $padT + $plotH - $hS;
+                            $yP = $padT + $plotH - $hP;
+                            $xS = $cx - $lebarBar - 2;
+                            $xP = $cx + 2;
+                        @endphp
+                        <g class="chart-svg__group">
+                            <title>{{ $g['label'] }} {{ $g['tahun'] }} — Simpanan: {{ rupiah($g['simpanan']) }}, Pinjaman: {{ rupiah($g['pinjaman']) }}</title>
+                            <rect class="chart-svg__bar--simpanan" x="{{ $xS }}" y="{{ $yS }}" width="{{ $lebarBar }}" height="{{ max($hS, 2) }}" rx="4" />
+                            <rect class="chart-svg__bar--pinjaman" x="{{ $xP }}" y="{{ $yP }}" width="{{ $lebarBar }}" height="{{ max($hP, 2) }}" rx="4" />
+                            <text x="{{ $cx }}" y="{{ $svgH - 12 }}" text-anchor="middle" class="chart-svg__label">{{ $g['label'] }} {{ substr((string) $g['tahun'], -2) }}</text>
+                        </g>
                     @endforeach
-                </div>
+
+                    <line x1="{{ $padL }}" y1="{{ $padT + $plotH }}" x2="{{ $svgW - $padR }}" y2="{{ $padT + $plotH }}" class="chart-svg__axis" />
+                </svg>
 
                 <div class="chart__legend">
                     <span><i class="legend-dot legend-dot--simpanan"></i> Simpanan bersih (setoran &minus; penarikan)</span>
@@ -290,6 +348,47 @@
         </div>
 
         <div class="stack">
+            <div class="card">
+                <div class="card__head">
+                    <div>
+                        <h2>Transaksi Simpanan Terbaru</h2>
+                        <p>Enam transaksi sah terakhir yang dicatat petugas.</p>
+                    </div>
+                    @can('savings.view')
+                        <a href="{{ route('savings.index') }}" class="card__link">Lihat semua &rarr;</a>
+                    @endcan
+                </div>
+
+                @if (($transaksiTerbaru ?? collect())->isEmpty())
+                    <div class="table-empty">
+                        <strong>Belum ada transaksi simpanan</strong>
+                        Transaksi setoran dan penarikan terbaru akan tampil di sini.
+                    </div>
+                @else
+                    <ul class="activity-list">
+                        @foreach ($transaksiTerbaru as $t)
+                            <li class="activity-item">
+                                <span class="activity-item__dot">
+                                    <x-icon name="{{ $t->isPenarikan() ? 'upload' : 'savings' }}" />
+                                </span>
+                                <div class="activity-item__body">
+                                    <div class="activity-item__text">
+                                        <strong>{{ $t->member?->nama ?? 'Anggota dihapus' }}</strong>
+                                        &middot; {{ $t->jenisLabel() }}
+                                        <span class="{{ $t->isPenarikan() ? 'amount--minus' : 'amount--plus' }}">
+                                            {{ $t->isPenarikan() ? '−' : '+' }} {{ rupiah($t->jumlah) }}
+                                        </span>
+                                    </div>
+                                    <div class="activity-item__meta">
+                                        {{ $t->nomor_transaksi }} &middot; {{ tanggal_indo($t->tanggal) }} &middot; {{ $t->creator?->name ?? 'Sistem' }}
+                                    </div>
+                                </div>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </div>
+
             <div class="card">
                 <div class="card__head">
                     <div>

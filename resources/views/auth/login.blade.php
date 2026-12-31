@@ -4,19 +4,7 @@
 
 @section('content')
     <div class="auth-card">
-        <div class="auth-brand">
-            <div class="auth-brand__emblem">
-                @if (! empty($koperasi['logo_path']))
-                    <img src="{{ asset($koperasi['logo_path']) }}" alt="Logo {{ $koperasi['nama_koperasi'] }}">
-                @else
-                    {{ mb_strtoupper(mb_substr($koperasi['nama_koperasi'], 0, 1)) }}
-                @endif
-            </div>
-            <div>
-                <h1>{{ $koperasi['nama_koperasi'] }}</h1>
-                <p>{{ collect([$koperasi['desa'] ?? null, $koperasi['kecamatan'] ?? null, $koperasi['kabupaten'] ?? null])->filter()->implode(', ') ?: 'ERP Koperasi Desa' }}</p>
-            </div>
-        </div>
+        @include('auth._brand')
 
         <h2>Masuk ke Aplikasi</h2>
         <p class="auth-card__sub">Gunakan email atau nama pengguna yang terdaftar.</p>
@@ -25,6 +13,13 @@
             <div class="alert alert--success" role="status">
                 <x-icon name="check-circle" />
                 <div>{{ session('status') }}</div>
+            </div>
+        @endif
+
+        @if ($errors->any())
+            <div class="alert alert--error" role="alert">
+                <x-icon name="alert" />
+                <div>{{ $errors->first() }}</div>
             </div>
         @endif
 
@@ -57,7 +52,7 @@
                     <input type="checkbox" name="remember" value="1" {{ old('remember') ? 'checked' : '' }}>
                     Ingat saya
                 </label>
-                <a href="{{ route('password.request') }}" style="font-size: 13px; font-weight: 600;">Lupa kata sandi?</a>
+                <a href="{{ route('password.request') }}" class="auth-link">Lupa kata sandi?</a>
             </div>
 
             <button type="submit" class="btn btn--primary btn--block">

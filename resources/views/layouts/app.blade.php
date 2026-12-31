@@ -13,6 +13,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="{{ $variabel['--sidebar-bg'] ?? '#143a2b' }}">
     <title>{{ $judulHalaman }} &middot; {{ $koperasi['nama_koperasi'] }}</title>
     <style>
         :root {
@@ -24,6 +25,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body>
+    <a href="#konten-utama" class="skip-link">Lewati ke konten</a>
     <div class="app-shell">
         <aside class="sidebar" id="sidebar" aria-label="Menu utama">
             <div class="sidebar__brand">
@@ -34,50 +36,23 @@
                         {{ mb_strtoupper(mb_substr($koperasi['nama_koperasi'], 0, 1)) }}
                     @endif
                 </div>
-                <div>
+                <div class="sidebar__brand-text">
                     <div class="sidebar__name">{{ $koperasi['nama_koperasi'] }}</div>
                     <div class="sidebar__tag">ERP Koperasi Desa</div>
                 </div>
+                <button type="button" class="sidebar__close" data-sidebar-close aria-label="Tutup menu">
+                    <x-icon name="close" />
+                </button>
             </div>
 
-            <nav class="sidebar__nav">
+            <nav class="sidebar__nav" aria-label="Navigasi utama">
                 <div class="nav-label">Utama</div>
                 <a href="{{ route('dashboard') }}" class="nav-link {{ request()->routeIs('dashboard') ? 'is-active' : '' }}">
                     <x-icon name="dashboard" /> Dasbor
                 </a>
 
-                @can('members.view')
-                    <div class="nav-label">Keanggotaan</div>
-                    <a href="{{ route('members.index') }}" class="nav-link {{ request()->routeIs('members.*') ? 'is-active' : '' }}">
-                        <x-icon name="members" /> Data Anggota
-                    </a>
-                @endcan
-
-                @if (auth()->user()->hasPermission('savings.view') || auth()->user()->hasPermission('loans.view'))
-                    <div class="nav-label">Simpan Pinjam</div>
-                    @can('savings.view')
-                        <a href="{{ route('savings.index') }}" class="nav-link {{ request()->routeIs('savings.*') ? 'is-active' : '' }}">
-                            <x-icon name="savings" /> Simpanan
-                        </a>
-                    @endcan
-                    @can('loans.view')
-                        <a href="{{ route('loans.index') }}" class="nav-link {{ request()->routeIs('loans.*') ? 'is-active' : '' }}">
-                            <x-icon name="loans" /> Pinjaman
-                        </a>
-                    @endcan
-                    @can('wa.view')
-                        <a href="{{ route('notifications.index') }}" class="nav-link {{ request()->routeIs('notifications.*') ? 'is-active' : '' }}">
-                            <x-icon name="whatsapp" /> Notifikasi WA
-                            @php $antreWa = app(\App\Services\NotifikasiService::class)->jumlahAntre(); @endphp
-                            @if ($antreWa > 0)
-                                <span class="badge badge--menunggu" style="margin-left: auto;">{{ $antreWa }}</span>
-                            @endif
-                        </a>
-                    @endcan
-                @endif
-
                 @can('accounting.view')
-                    <div class="nav-label">Kas &amp; Akuntansi</div>
+                    <div class="nav-label">Akuntansi &amp; Kas</div>
                     <a href="{{ route('accounting.index') }}" class="nav-link {{ request()->routeIs('accounting.index') ? 'is-active' : '' }}">
                         <x-icon name="accounting" /> Ringkasan Akuntansi
                     </a>
@@ -103,30 +78,58 @@
                     @endcan
                 @endcan
 
-                @can('business.view')
-                    <div class="nav-label">Unit Usaha</div>
-                    <a href="{{ route('business.index') }}" class="nav-link {{ request()->routeIs('business.index') || request()->routeIs('business.create') || request()->routeIs('business.edit') ? 'is-active' : '' }}">
-                        <x-icon name="business" /> Unit Usaha
-                    </a>
-                    <a href="{{ route('business.sales.index') }}" class="nav-link {{ request()->routeIs('business.sales.*') ? 'is-active' : '' }}">
-                        <x-icon name="cart" /> Penjualan
-                    </a>
-                    <a href="{{ route('business.purchases.index') }}" class="nav-link {{ request()->routeIs('business.purchases.*') ? 'is-active' : '' }}">
-                        <x-icon name="download" /> Pembelian
-                    </a>
-                    <a href="{{ route('business.products.index') }}" class="nav-link {{ request()->routeIs('business.products.*') ? 'is-active' : '' }}">
-                        <x-icon name="box" /> Produk &amp; Stok
-                    </a>
-                    <a href="{{ route('business.adjustments.index') }}" class="nav-link {{ request()->routeIs('business.adjustments.*') ? 'is-active' : '' }}">
-                        <x-icon name="edit" /> Penyesuaian Stok
-                    </a>
-                    <a href="{{ route('business.deposits.index') }}" class="nav-link {{ request()->routeIs('business.deposits.*') ? 'is-active' : '' }}">
-                        <x-icon name="savings" /> Setoran Kas
+                @if (auth()->user()->hasPermission('members.view') || auth()->user()->hasPermission('savings.view') || auth()->user()->hasPermission('wa.view'))
+                    <div class="nav-label">Anggota &amp; Simpanan</div>
+                    @can('members.view')
+                        <a href="{{ route('members.index') }}" class="nav-link {{ request()->routeIs('members.*') ? 'is-active' : '' }}">
+                            <x-icon name="members" /> Data Anggota
+                        </a>
+                    @endcan
+                    @can('savings.view')
+                        <a href="{{ route('savings.index') }}" class="nav-link {{ request()->routeIs('savings.*') ? 'is-active' : '' }}">
+                            <x-icon name="savings" /> Simpanan
+                        </a>
+                    @endcan
+                    @can('wa.view')
+                        <a href="{{ route('notifications.index') }}" class="nav-link {{ request()->routeIs('notifications.*') ? 'is-active' : '' }}">
+                            <x-icon name="whatsapp" /> Notifikasi WA
+                            @php $antreWa = app(\App\Services\NotifikasiService::class)->jumlahAntre(); @endphp
+                            @if ($antreWa > 0)
+                                <span class="badge badge--menunggu badge--tanpa-titik nav-link__badge">{{ $antreWa }}</span>
+                            @endif
+                        </a>
+                    @endcan
+                @endif
+
+                @can('loans.view')
+                    <div class="nav-label">Pinjaman</div>
+                    <a href="{{ route('loans.index') }}" class="nav-link {{ request()->routeIs('loans.*') ? 'is-active' : '' }}">
+                        <x-icon name="loans" /> Pinjaman
                     </a>
                 @endcan
 
-                @canany(['umkm.view', 'umkm.report'])
-                    <div class="nav-label">UMKM</div>
+                @if (auth()->user()->hasPermission('business.view') || auth()->user()->hasPermission('umkm.view') || auth()->user()->hasPermission('umkm.report'))
+                    <div class="nav-label">Unit Usaha &amp; UMKM</div>
+                    @can('business.view')
+                        <a href="{{ route('business.index') }}" class="nav-link {{ request()->routeIs('business.index') || request()->routeIs('business.create') || request()->routeIs('business.edit') ? 'is-active' : '' }}">
+                            <x-icon name="business" /> Unit Usaha
+                        </a>
+                        <a href="{{ route('business.sales.index') }}" class="nav-link {{ request()->routeIs('business.sales.*') ? 'is-active' : '' }}">
+                            <x-icon name="cart" /> Penjualan
+                        </a>
+                        <a href="{{ route('business.purchases.index') }}" class="nav-link {{ request()->routeIs('business.purchases.*') ? 'is-active' : '' }}">
+                            <x-icon name="download" /> Pembelian
+                        </a>
+                        <a href="{{ route('business.products.index') }}" class="nav-link {{ request()->routeIs('business.products.*') ? 'is-active' : '' }}">
+                            <x-icon name="box" /> Produk &amp; Stok
+                        </a>
+                        <a href="{{ route('business.adjustments.index') }}" class="nav-link {{ request()->routeIs('business.adjustments.*') ? 'is-active' : '' }}">
+                            <x-icon name="edit" /> Penyesuaian Stok
+                        </a>
+                        <a href="{{ route('business.deposits.index') }}" class="nav-link {{ request()->routeIs('business.deposits.*') ? 'is-active' : '' }}">
+                            <x-icon name="savings" /> Setoran Kas
+                        </a>
+                    @endcan
                     @can('umkm.view')
                         <a href="{{ route('umkm.index') }}" class="nav-link {{ request()->routeIs('umkm.index') || request()->routeIs('umkm.create') || request()->routeIs('umkm.edit') ? 'is-active' : '' }}">
                             <x-icon name="business" /> Daftar UMKM
@@ -146,10 +149,10 @@
                             <x-icon name="reports" /> Laporan UMKM
                         </a>
                     @endcan
-                @endcanany
+                @endif
 
                 @canany(['assets.view', 'assets.trips.view'])
-                    <div class="nav-label">Manajemen Aset</div>
+                    <div class="nav-label">Aset<span class="sr-only"> &middot; Manajemen Aset</span></div>
                     @can('assets.view')
                         <a href="{{ route('assets.index') }}" class="nav-link {{ request()->routeIs('assets.index') || request()->routeIs('assets.show') || request()->routeIs('assets.create') || request()->routeIs('assets.edit') ? 'is-active' : '' }}">
                             <x-icon name="asset" /> Daftar Aset
@@ -175,7 +178,7 @@
                 @endcanany
 
                 @can('reports.view')
-                    <div class="nav-label">Pelaporan</div>
+                    <div class="nav-label">Laporan &amp; RAT</div>
                     <a href="{{ route('reports.index') }}" class="nav-link {{ request()->routeIs('reports.index') || (request()->routeIs('reports.anggota*')) || (request()->routeIs('reports.simpanan*')) || (request()->routeIs('reports.pinjaman*')) || (request()->routeIs('reports.tunggakan*')) ? 'is-active' : '' }}">
                         <x-icon name="reports" /> Laporan
                     </a>
@@ -185,7 +188,7 @@
                 @endcan
 
                 @canany(['users.view', 'settings.view'])
-                    <div class="nav-label">Administrasi</div>
+                    <div class="nav-label">Pengaturan</div>
                     @can('users.view')
                         <a href="{{ route('users.index') }}" class="nav-link {{ request()->routeIs('users.*') ? 'is-active' : '' }}">
                             <x-icon name="users" /> Pengguna
@@ -212,9 +215,9 @@
             <div class="sidebar__foot">
                 <div class="sidebar__user">
                     <div class="sidebar__avatar">{{ $pengguna->inisial() }}</div>
-                    <div>
+                    <div class="sidebar__user-text">
                         <strong>{{ $pengguna->name }}</strong>
-                        {{ $pengguna->roleLabel() }}
+                        <span>{{ $pengguna->roleLabel() }}</span>
                     </div>
                 </div>
                 <form method="POST" action="{{ route('logout') }}">
@@ -226,15 +229,17 @@
             </div>
         </aside>
 
-        <div class="sidebar-overlay"></div>
+        <div class="sidebar-overlay" data-sidebar-close></div>
 
         <div class="main">
             <header class="topbar">
-                <button type="button" class="topbar__menu" data-sidebar-toggle aria-label="Buka atau tutup menu">
+                <button type="button" class="topbar__menu" data-sidebar-toggle aria-label="Buka atau tutup menu" aria-controls="sidebar" aria-expanded="false">
                     <x-icon name="menu" />
                 </button>
                 <div class="topbar__crumb">
-                    ERP Koperasi Desa / <strong>@yield('crumb', $judulHalaman)</strong>
+                    <span class="topbar__crumb-root">ERP Koperasi Desa</span>
+                    <span class="topbar__crumb-sep" aria-hidden="true">/</span>
+                    <strong>@yield('crumb', $judulHalaman)</strong>
                 </div>
                 <div class="topbar__right">
                     <span class="pill pill--tahun">
@@ -250,7 +255,7 @@
                 </div>
             </header>
 
-            <main class="content">
+            <main class="content" id="konten-utama">
                 @if (session('status'))
                     <div class="alert alert--success is-dismissible" role="status">
                         <x-icon name="check-circle" />
