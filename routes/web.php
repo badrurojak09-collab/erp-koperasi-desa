@@ -37,6 +37,12 @@ use App\Http\Controllers\MemberClosureController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\ModuleController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\OfficeInventoryController;
+use App\Http\Controllers\OfficeInventoryReportController;
+use App\Http\Controllers\OfficeIssueController;
+use App\Http\Controllers\OfficeReceiptController;
+use App\Http\Controllers\OfficeRequestController;
+use App\Http\Controllers\OfficeStockAdjustmentController;
 use App\Http\Controllers\OutgoingLetterController;
 use App\Http\Controllers\PayrollPeriodController;
 use App\Http\Controllers\PayrollReportController;
@@ -52,6 +58,7 @@ use App\Http\Controllers\SavingsCorrectionController;
 use App\Http\Controllers\SettingCashBankController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\SettingEmailController;
+use App\Http\Controllers\SettingInventoryController;
 use App\Http\Controllers\SettingPayrollController;
 use App\Http\Controllers\SettingPersuratanController;
 use App\Http\Controllers\SettingUserController;
@@ -638,6 +645,62 @@ Route::middleware('auth')->group(function () {
             Route::get('/', [PayrollReportController::class, 'index'])->name('index');
             Route::get('/cetak', [PayrollReportController::class, 'print'])->name('print');
         });
+    });
+
+    // Modul inventaris & permintaan barang kantor (ATK)
+    Route::prefix('inventaris')->name('inventory.')->group(function () {
+        Route::middleware('permission:inventory.view')->group(function () {
+            Route::get('/', [OfficeInventoryController::class, 'index'])->name('index');
+            Route::get('/barang', [OfficeInventoryController::class, 'itemsIndex'])->name('items.index');
+            Route::get('/barang/{item}', [OfficeInventoryController::class, 'itemShow'])->whereNumber('item')->name('items.show');
+            Route::get('/penerimaan', [OfficeReceiptController::class, 'index'])->name('receipts.index');
+            Route::get('/permintaan', [OfficeRequestController::class, 'index'])->name('requests.index');
+            Route::get('/permintaan/{officeRequest}', [OfficeRequestController::class, 'show'])->whereNumber('officeRequest')->name('requests.show');
+            Route::get('/permintaan/{officeRequest}/cetak', [OfficeRequestController::class, 'print'])->whereNumber('officeRequest')->name('requests.print');
+            Route::get('/permintaan/{officeRequest}/terima', [OfficeRequestController::class, 'printReceipt'])->whereNumber('officeRequest')->name('requests.receipt');
+            Route::get('/pengeluaran', [OfficeIssueController::class, 'index'])->name('issues.index');
+            Route::get('/koreksi', [OfficeStockAdjustmentController::class, 'index'])->name('adjustments.index');
+            Route::get('/laporan/stok', [OfficeInventoryReportController::class, 'stock'])->name('reports.stock');
+            Route::get('/laporan/stok/cetak', [OfficeInventoryReportController::class, 'stockPrint'])->name('reports.stock.print');
+            Route::get('/laporan/stok/ekspor', [OfficeInventoryReportController::class, 'stockExport'])->name('reports.stock.export');
+            Route::get('/laporan/mutasi', [OfficeInventoryReportController::class, 'mutation'])->name('reports.mutation');
+            Route::get('/laporan/mutasi/cetak', [OfficeInventoryReportController::class, 'mutationPrint'])->name('reports.mutation.print');
+            Route::get('/laporan/mutasi/ekspor', [OfficeInventoryReportController::class, 'mutationExport'])->name('reports.mutation.export');
+        });
+
+        Route::middleware('permission:inventory.manage')->group(function () {
+            Route::get('/barang/baru', [OfficeInventoryController::class, 'itemCreate'])->name('items.create');
+            Route::post('/barang', [OfficeInventoryController::class, 'itemStore'])->name('items.store');
+            Route::get('/barang/{item}/ubah', [OfficeInventoryController::class, 'itemEdit'])->whereNumber('item')->name('items.edit');
+            Route::put('/barang/{item}', [OfficeInventoryController::class, 'itemUpdate'])->whereNumber('item')->name('items.update');
+            Route::delete('/barang/{item}', [OfficeInventoryController::class, 'itemDestroy'])->whereNumber('item')->name('items.destroy');
+
+            Route::get('/penerimaan/baru', [OfficeReceiptController::class, 'create'])->name('receipts.create');
+            Route::post('/penerimaan', [OfficeReceiptController::class, 'store'])->name('receipts.store');
+
+            Route::get('/pengeluaran/baru', [OfficeIssueController::class, 'create'])->name('issues.create');
+            Route::post('/pengeluaran', [OfficeIssueController::class, 'store'])->name('issues.store');
+
+            Route::get('/koreksi/baru', [OfficeStockAdjustmentController::class, 'create'])->name('adjustments.create');
+            Route::post('/koreksi', [OfficeStockAdjustmentController::class, 'store'])->name('adjustments.store');
+
+            Route::post('/permintaan/{officeRequest}/serahkan', [OfficeRequestController::class, 'serahkan'])->whereNumber('officeRequest')->name('requests.deliver');
+        });
+
+        Route::middleware('permission:inventory.request')->group(function () {
+            Route::get('/permintaan/baru', [OfficeRequestController::class, 'create'])->name('requests.create');
+            Route::post('/permintaan', [OfficeRequestController::class, 'store'])->name('requests.store');
+        });
+
+        Route::middleware('permission:inventory.approve')->group(function () {
+            Route::post('/permintaan/{officeRequest}/setujui', [OfficeRequestController::class, 'setujui'])->whereNumber('officeRequest')->name('requests.approve');
+            Route::post('/permintaan/{officeRequest}/tolak', [OfficeRequestController::class, 'tolak'])->whereNumber('officeRequest')->name('requests.reject');
+        });
+    });
+
+    Route::middleware('permission:settings.manage')->prefix('pengaturan/inventaris')->name('settings.inventory.')->group(function () {
+        Route::get('/', [SettingInventoryController::class, 'index'])->name('index');
+        Route::put('/', [SettingInventoryController::class, 'update'])->name('update');
     });
 
     // Menu modul potongan berikutnya (halaman siap isi)

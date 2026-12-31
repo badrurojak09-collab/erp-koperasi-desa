@@ -18,6 +18,7 @@ class Akses
             'Pinjaman' => ['loans.'],
             'Akuntansi' => ['accounting.'],
             'Kas & Bank' => ['cashbank.'],
+            'Inventaris Kantor' => ['inventory.'],
             'Unit Usaha' => ['business.', 'umkm.'],
             'Aset' => ['assets.'],
             'Persuratan' => ['letters.'],

@@ -84,6 +84,21 @@ return [
         'kas_bendahara_nama' => '',
         'kas_ketua_nama' => '',
 
+        // Inventaris & permintaan barang kantor (ATK)
+        'inventaris_prefix_barang' => 'BRG-',
+        'inventaris_prefix_permintaan' => 'PRM-',
+        'inventaris_prefix_penerimaan' => 'TRM-',
+        'inventaris_prefix_pengeluaran' => 'KLR-',
+        'inventaris_prefix_koreksi' => 'ADJ-',
+        'inventaris_penyetuju' => 'bendahara,ketua',
+        'inventaris_judul_permintaan' => 'BUKTI PERMINTAAN BARANG',
+        'inventaris_judul_terima' => 'BUKTI TERIMA BARANG',
+        'inventaris_judul_pengeluaran' => 'BUKTI PENGELUARAN BARANG',
+        'inventaris_judul_laporan_stok' => 'LAPORAN STOK BARANG KANTOR',
+        'inventaris_judul_laporan_mutasi' => 'LAPORAN MUTASI BARANG KANTOR',
+        'inventaris_bendahara_nama' => '',
+        'inventaris_ketua_nama' => '',
+
         // Manajemen pengguna dan peran
         'users_password_min' => '8',
         'users_session_idle_minutes' => '30',
@@ -169,6 +184,10 @@ return [
         'kas_bank' => [
             'judul' => 'Buku Kas & Bank',
             'kolom' => ['kas_akun_kas_default', 'kas_akun_bank_default', 'kas_format_nomor_transfer', 'kas_judul_buku', 'kas_judul_transfer', 'kas_judul_rekonsiliasi', 'kas_judul_arus_kas', 'kas_bendahara_nama', 'kas_ketua_nama'],
+        ],
+        'inventaris' => [
+            'judul' => 'Inventaris & Permintaan Barang Kantor',
+            'kolom' => ['inventaris_prefix_barang', 'inventaris_prefix_permintaan', 'inventaris_prefix_penerimaan', 'inventaris_prefix_pengeluaran', 'inventaris_prefix_koreksi', 'inventaris_penyetuju', 'inventaris_judul_permintaan', 'inventaris_judul_terima', 'inventaris_judul_pengeluaran', 'inventaris_judul_laporan_stok', 'inventaris_judul_laporan_mutasi', 'inventaris_bendahara_nama', 'inventaris_ketua_nama'],
         ],
     ],
 

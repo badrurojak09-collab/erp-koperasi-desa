@@ -105,6 +105,39 @@
                     @endcan
                 @endcan
 
+                @can('inventory.view')
+                    <div class="nav-label">Inventaris Kantor</div>
+                    <a href="{{ route('inventory.index') }}" class="nav-link {{ request()->routeIs('inventory.index') ? 'is-active' : '' }}">
+                        <x-icon name="dashboard" /> Ringkasan Inventaris
+                    </a>
+                    <a href="{{ route('inventory.items.index') }}" class="nav-link {{ request()->routeIs('inventory.items.*') ? 'is-active' : '' }}">
+                        <x-icon name="clipboard" /> Master Barang
+                    </a>
+                    <a href="{{ route('inventory.receipts.index') }}" class="nav-link {{ request()->routeIs('inventory.receipts.*') ? 'is-active' : '' }}">
+                        <x-icon name="download" /> Penerimaan Barang
+                    </a>
+                    <a href="{{ route('inventory.requests.index') }}" class="nav-link {{ request()->routeIs('inventory.requests.*') ? 'is-active' : '' }}">
+                        <x-icon name="file" /> Permintaan Barang
+                    </a>
+                    <a href="{{ route('inventory.issues.index') }}" class="nav-link {{ request()->routeIs('inventory.issues.*') ? 'is-active' : '' }}">
+                        <x-icon name="upload" /> Pengeluaran Langsung
+                    </a>
+                    <a href="{{ route('inventory.adjustments.index') }}" class="nav-link {{ request()->routeIs('inventory.adjustments.*') ? 'is-active' : '' }}">
+                        <x-icon name="edit" /> Koreksi Stok
+                    </a>
+                    <a href="{{ route('inventory.reports.stock') }}" class="nav-link {{ request()->routeIs('inventory.reports.stock*') ? 'is-active' : '' }}">
+                        <x-icon name="reports" /> Laporan Stok
+                    </a>
+                    <a href="{{ route('inventory.reports.mutation') }}" class="nav-link {{ request()->routeIs('inventory.reports.mutation*') ? 'is-active' : '' }}">
+                        <x-icon name="reports" /> Laporan Mutasi
+                    </a>
+                    @can('settings.manage')
+                        <a href="{{ route('settings.inventory.index') }}" class="nav-link {{ request()->routeIs('settings.inventory.*') ? 'is-active' : '' }}">
+                            <x-icon name="settings" /> Pengaturan Inventaris
+                        </a>
+                    @endcan
+                @endcan
+
                 @if (auth()->user()->hasPermission('members.view') || auth()->user()->hasPermission('savings.view') || auth()->user()->hasPermission('wa.view'))
                     <div class="nav-label">Anggota &amp; Simpanan</div>
                     @can('members.view')

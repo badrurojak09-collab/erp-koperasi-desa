@@ -26,6 +26,7 @@ class ActivityLogger
             'penggajian' => 'Penggajian',
             'akuntansi' => 'Kas & Akuntansi',
             'kas_bank' => 'Buku Kas & Bank',
+            'inventaris' => 'Inventaris Kantor',
             'pengaturan' => 'Pengaturan',
             'pengguna' => 'Pengguna',
             'peran' => 'Peran & Hak Akses',
@@ -66,6 +67,12 @@ class ActivityLogger
             'tambah_transfer_kas' => 'kas_bank', 'ubah_akun_kas_bank' => 'kas_bank',
             'tambah_rekonsiliasi' => 'kas_bank', 'ubah_rekonsiliasi' => 'kas_bank',
             'selesai_rekonsiliasi' => 'kas_bank', 'ubah_pengaturan_kas_bank' => 'kas_bank',
+            'tambah_barang_kantor' => 'inventaris', 'ubah_barang_kantor' => 'inventaris', 'hapus_barang_kantor' => 'inventaris',
+            'tambah_penerimaan_barang' => 'inventaris', 'ajukan_permintaan_barang' => 'inventaris',
+            'setujui_permintaan_barang' => 'inventaris', 'tolak_permintaan_barang' => 'inventaris',
+            'serahkan_permintaan_barang' => 'inventaris', 'tambah_pengeluaran_barang' => 'inventaris',
+            'koreksi_stok_barang' => 'inventaris', 'ekspor_laporan_inventaris' => 'inventaris',
+            'ubah_pengaturan_inventaris' => 'inventaris',
             'tambah_surat_keluar' => 'persuratan', 'ubah_surat_keluar' => 'persuratan', 'hapus_surat_keluar' => 'persuratan',
             'tandatangani_surat' => 'persuratan', 'kirim_surat' => 'persuratan', 'arsipkan_surat' => 'persuratan',
             'tambah_surat_masuk' => 'persuratan', 'ubah_surat_masuk' => 'persuratan', 'hapus_surat_masuk' => 'persuratan',
@@ -136,6 +143,9 @@ class ActivityLogger
             'transfer_kas' => 'kas_bank',
             'transfer' => 'kas_bank',
             'rekonsiliasi' => 'kas_bank',
+            'inventaris' => 'inventaris',
+            'permintaan_barang' => 'inventaris',
+            'barang_kantor' => 'inventaris',
         ];
 
         foreach ($aturan as $kata => $modul) {

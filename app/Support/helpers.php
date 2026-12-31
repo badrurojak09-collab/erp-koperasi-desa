@@ -110,6 +110,20 @@ if (! function_exists('terbilang')) {
     }
 }
 
+if (! function_exists('jumlah')) {
+    /**
+     * Format jumlah barang: tanpa desimal bila bulat, dua desimal bila pecahan.
+     */
+    function jumlah(int|float|string|null $angka): string
+    {
+        $nilai = (float) ($angka ?? 0);
+
+        return fmod(abs($nilai), 1.0) == 0.0
+            ? number_format($nilai, 0, ',', '.')
+            : number_format($nilai, 2, ',', '.');
+    }
+}
+
 if (! function_exists('angka')) {
     /**
      * Format angka dengan pemisah ribuan titik.

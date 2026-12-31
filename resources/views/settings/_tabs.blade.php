@@ -26,6 +26,9 @@
         <a href="{{ route('settings.cashbank.index') }}" class="btn btn--sm {{ request()->routeIs('settings.cashbank.*') ? 'btn--primary' : 'btn--ghost' }}">
             <x-icon name="accounting" /> Kas &amp; Bank
         </a>
+        <a href="{{ route('settings.inventory.index') }}" class="btn btn--sm {{ request()->routeIs('settings.inventory.*') ? 'btn--primary' : 'btn--ghost' }}">
+            <x-icon name="clipboard" /> Inventaris
+        </a>
         <a href="{{ route('settings.wa.index') }}" class="btn btn--sm {{ request()->routeIs('settings.wa.*') ? 'btn--primary' : 'btn--ghost' }}">
             <x-icon name="whatsapp" /> WhatsApp
         </a>

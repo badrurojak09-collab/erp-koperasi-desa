@@ -22,6 +22,7 @@ class DatabaseSeeder extends Seeder
             PersuratanSeeder::class,
             PayrollSeeder::class,
             CashBankSeeder::class,
+            OfficeInventorySeeder::class,
         ]);
     }
 }
