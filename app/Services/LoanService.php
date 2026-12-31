@@ -3,8 +3,12 @@
 namespace App\Services;
 
 use App\Models\Loan;
+use App\Models\LoanCollateral;
+use App\Models\LoanCollateralTransfer;
+use App\Models\LoanDisbursement;
 use App\Models\LoanInstallment;
 use App\Models\LoanPayment;
+use App\Models\LoanRestructuring;
 use App\Models\Member;
 use App\Models\User;
 use App\Support\Pengaturan;
@@ -171,9 +175,16 @@ class LoanService
     /**
      * Setujui pengajuan, buat jadwal angsuran otomatis, dan jadikan pinjaman berjalan.
      */
-    public function setujui(Loan $loan, CarbonInterface|string $tanggalMulai, int $userId, ?string $catatan = null): Loan
+    public function setujui(Loan $loan, CarbonInterface|string $tanggalMulai, int $userId, ?string $catatan = null, string $modePencairan = 'penuh', string $metodePencairan = 'tunai'): Loan
     {
-        return DB::transaction(function () use ($loan, $tanggalMulai, $userId, $catatan) {
+        if (! in_array($modePencairan, ['penuh', 'bertahap'], true)) {
+            throw ValidationException::withMessages(['mode_pencairan' => 'Mode pencairan tidak dikenal.']);
+        }
+        if (! in_array($metodePencairan, ['tunai', 'transfer'], true)) {
+            throw ValidationException::withMessages(['metode_pencairan' => 'Metode pencairan tidak dikenal.']);
+        }
+
+        return DB::transaction(function () use ($loan, $tanggalMulai, $userId, $catatan, $modePencairan, $metodePencairan) {
             $trx = Loan::query()->lockForUpdate()->findOrFail($loan->id);
 
             $boleh = $trx->status === 'diperiksa' || ($trx->status === 'diajukan' && $this->penggunaBolehLewatiPemeriksaan($userId));
@@ -182,6 +193,33 @@ class LoanService
             }
 
             $mulai = Carbon::parse($tanggalMulai)->startOfDay();
+
+            if ($modePencairan === 'bertahap') {
+                $trx->update([
+                    'status' => 'disetujui',
+                    'tanggal_mulai' => $mulai->toDateString(),
+                    'tanggal_akad' => $mulai->toDateString(),
+                    'sisa_pokok' => 0,
+                    'total_dicairkan' => 0,
+                    'total_bunga' => 0,
+                    'total_bayar' => 0,
+                    'disetujui_oleh' => $userId,
+                    'disetujui_at' => now(),
+                    'diputuskan_oleh' => $userId,
+                    'diputuskan_at' => now(),
+                    'catatan_pemeriksaan' => $trx->catatan_pemeriksaan ?? (blank($catatan) ? null : trim((string) $catatan)),
+                ]);
+
+                $trx = $trx->fresh(['installments', 'member']);
+                app(NotifikasiService::class)->buatPesan('pinjaman_disetujui', $trx->member, [
+                    'jumlah' => rupiah($trx->pokok),
+                    'tanggal' => tanggal_indo($mulai),
+                    'sisa' => rupiah($trx->sisaBelumDicairkan()),
+                ], $trx->nomor_pinjaman, $trx->id);
+
+                return $trx;
+            }
+
             $hasil = $this->simulasi((float) $trx->pokok, (int) $trx->tenor_bulan, (string) $trx->jenis_bunga, (float) $trx->bunga_persen, $mulai);
 
             foreach ($hasil['angsuran'] as $baris) {
@@ -200,6 +238,7 @@ class LoanService
                 'tanggal_mulai' => $mulai->toDateString(),
                 'tanggal_akad' => $mulai->toDateString(),
                 'sisa_pokok' => $trx->pokok,
+                'total_dicairkan' => $trx->pokok,
                 'total_bunga' => $hasil['total_bunga'],
                 'total_bayar' => $hasil['total_bayar'],
                 'disetujui_oleh' => $userId,
@@ -209,8 +248,25 @@ class LoanService
                 'catatan_pemeriksaan' => $trx->catatan_pemeriksaan ?? (blank($catatan) ? null : trim((string) $catatan)),
             ]);
 
-            $trx = $trx->fresh(['installments']);
-            app(AccountingService::class)->dariPencairanPinjaman($trx);
+            $disbursement = LoanDisbursement::create([
+                'loan_id' => $trx->id,
+                'nomor' => $this->nomor->nomorPencairan((int) $mulai->year),
+                'tanggal' => $mulai->toDateString(),
+                'jumlah' => $trx->pokok,
+                'metode' => $metodePencairan,
+                'keterangan' => 'Pencairan penuh saat persetujuan',
+                'created_by' => $userId,
+            ]);
+
+            $trx = $trx->fresh(['installments', 'member']);
+            $disbursement->setRelation('loan', $trx);
+            app(AccountingService::class)->dariPencairanBertahap($disbursement);
+
+            app(NotifikasiService::class)->buatPesan('pinjaman_disetujui', $trx->member, [
+                'jumlah' => rupiah($trx->pokok),
+                'tanggal' => tanggal_indo($mulai),
+                'sisa' => rupiah($trx->sisaBelumDicairkan()),
+            ], $trx->nomor_pinjaman, $trx->id);
 
             return $trx;
         });
@@ -464,6 +520,7 @@ class LoanService
                 ];
 
                 $trx->update(['sisa_pokok' => 0, 'status' => 'lunas']);
+                $this->perbaruiStatusAgunan($trx->fresh());
 
                 $payment = LoanPayment::create([
                     'loan_id' => $trx->id,
@@ -481,6 +538,12 @@ class LoanService
                 ]);
 
                 app(AccountingService::class)->dariPembayaranPinjaman($payment->setRelation('loan', $trx));
+                $anggota = $trx->member ?? Member::find($trx->member_id);
+                app(NotifikasiService::class)->buatPesan('angsuran_diterima', $anggota, [
+                    'jumlah' => rupiah($jumlah),
+                    'tanggal' => tanggal_indo($tanggal),
+                    'sisa' => rupiah(0),
+                ], $payment->nomor_kwitansi, $trx->id);
 
                 return $payment;
             }
@@ -574,6 +637,7 @@ class LoanService
                 'sisa_pokok' => $sisaPokokBaru,
                 'status' => ($sisaPokokBaru <= 0.01 && $semuaLunas) ? 'lunas' : 'berjalan',
             ]);
+            $this->perbaruiStatusAgunan($trx->fresh());
 
             $payment = LoanPayment::create([
                 'loan_id' => $trx->id,
@@ -591,6 +655,12 @@ class LoanService
             ]);
 
             app(AccountingService::class)->dariPembayaranPinjaman($payment->setRelation('loan', $trx));
+            $anggota = $trx->member ?? Member::find($trx->member_id);
+            app(NotifikasiService::class)->buatPesan('angsuran_diterima', $anggota, [
+                'jumlah' => rupiah($jumlah),
+                'tanggal' => tanggal_indo($tanggal),
+                'sisa' => rupiah($sisaPokokBaru),
+            ], $payment->nomor_kwitansi, $trx->id);
 
             return $payment;
         });
@@ -659,6 +729,7 @@ class LoanService
                 'sisa_pokok' => $sisaPokokBaru,
                 'status' => ($sisaPokokBaru <= 0.01 && $semuaLunas) ? 'lunas' : 'berjalan',
             ]);
+            $this->perbaruiStatusAgunan($trx->fresh());
 
             $bayar->update([
                 'status' => 'dibatalkan',
@@ -670,6 +741,476 @@ class LoanService
 
             return $bayar->fresh();
         });
+    }
+
+    /**
+     * Catat pencairan pinjaman penuh atau bertahap (nomor CR-2026-000001).
+     * Pencairan pertama pada status Disetujui membentuk jadwal dari jumlah yang benar-benar dicairkan.
+     * Pencairan berikutnya menambah pokok berjalan dan menyesuaikan angsuran yang belum lunas.
+     *
+     * @param  array{tanggal: string, jumlah: int|float|string, metode?: string|null, bukti_path?: string|null, keterangan?: string|null}  $data
+     */
+    public function catatPencairan(Loan $loan, array $data, int $userId): LoanDisbursement
+    {
+        return DB::transaction(function () use ($loan, $data, $userId) {
+            $trx = Loan::query()->lockForUpdate()->findOrFail($loan->id);
+            $trx->load('member');
+
+            if (! in_array($trx->status, ['disetujui', 'berjalan'], true)) {
+                throw ValidationException::withMessages(['umum' => 'Pencairan hanya dapat dicatat untuk pinjaman berstatus Disetujui atau Berjalan.']);
+            }
+
+            $tanggal = Carbon::parse($data['tanggal'])->startOfDay();
+            $jumlah = round((float) $data['jumlah'], 2);
+            $sisaBelum = $trx->sisaBelumDicairkan();
+
+            if ($jumlah <= 0) {
+                throw ValidationException::withMessages(['jumlah' => 'Jumlah pencairan harus lebih dari Rp 0.']);
+            }
+            if ($jumlah > $sisaBelum + 0.01) {
+                throw ValidationException::withMessages(['jumlah' => 'Jumlah pencairan melebihi sisa yang belum dicairkan ('.rupiah($sisaBelum).').']);
+            }
+
+            $metode = (string) ($data['metode'] ?? 'tunai');
+            if (! in_array($metode, ['tunai', 'transfer'], true)) {
+                throw ValidationException::withMessages(['metode' => 'Metode pencairan tidak dikenal.']);
+            }
+
+            $totalDicairkanBaru = round((float) $trx->total_dicairkan + $jumlah, 2);
+
+            if ($trx->status === 'disetujui') {
+                $mulai = $trx->tanggal_mulai ?? $trx->tanggal_akad;
+                $hasil = $this->simulasi($jumlah, (int) $trx->tenor_bulan, (string) $trx->jenis_bunga, (float) $trx->bunga_persen, $mulai);
+                $trx->installments()->delete();
+
+                foreach ($hasil['angsuran'] as $baris) {
+                    $trx->installments()->create([
+                        'ke' => $baris['ke'],
+                        'tanggal_jatuh_tempo' => $baris['tanggal'],
+                        'pokok' => $baris['pokok'],
+                        'bunga' => $baris['bunga'],
+                        'total' => $baris['total'],
+                        'status' => 'belum',
+                    ]);
+                }
+
+                $trx->update([
+                    'status' => 'berjalan',
+                    'sisa_pokok' => $jumlah,
+                    'total_dicairkan' => $totalDicairkanBaru,
+                    'total_bunga' => $hasil['total_bunga'],
+                    'total_bayar' => $hasil['total_bayar'],
+                ]);
+            } else {
+                $installments = $trx->installments()->orderBy('ke')->lockForUpdate()->get();
+                if ($installments->isEmpty()) {
+                    throw ValidationException::withMessages(['umum' => 'Pinjaman ini belum memiliki jadwal angsuran.']);
+                }
+
+                $sisaAngsuran = $installments->filter(fn (LoanInstallment $i) => ! $i->lunasPokokBunga())->values();
+                if ($sisaAngsuran->isEmpty()) {
+                    throw ValidationException::withMessages(['umum' => 'Semua angsuran sudah lunas sehingga pencairan berikutnya tidak dapat dicatat.']);
+                }
+
+                $sisaPokokSaatIni = round($installments->sum(fn (LoanInstallment $i) => max(0, (float) $i->pokok - (float) $i->pokok_dibayar)), 2);
+                $pokokBaru = round($sisaPokokSaatIni + $jumlah, 2);
+                $n = $sisaAngsuran->count();
+                $firstDue = Carbon::parse($sisaAngsuran[0]->tanggal_jatuh_tempo)->startOfDay();
+                $hasil = $this->simulasi($pokokBaru, $n, (string) $trx->jenis_bunga, (float) $trx->bunga_persen, $firstDue->copy()->subMonth());
+
+                foreach ($sisaAngsuran as $idx => $ins) {
+                    $baris = $hasil['angsuran'][$idx];
+                    $pokok = round((float) $ins->pokok_dibayar + $baris['pokok'], 2);
+                    $bunga = round((float) $ins->bunga_dibayar + $baris['bunga'], 2);
+                    $total = round($pokok + $bunga, 2);
+
+                    $ins->update([
+                        'pokok' => $pokok,
+                        'bunga' => $bunga,
+                        'total' => $total,
+                        'status' => ($pokok + $bunga - ((float) $ins->pokok_dibayar + (float) $ins->bunga_dibayar)) <= 0.01
+                            ? 'lunas'
+                            : (Carbon::parse($ins->tanggal_jatuh_tempo)->startOfDay()->lt(now()->startOfDay()) ? 'terlambat' : 'belum'),
+                    ]);
+                }
+
+                $baru = $trx->installments()->get();
+                $totalBungaBaru = round((float) $baru->sum('bunga'), 2);
+                $totalBayarBaru = round((float) $baru->sum('total'), 2);
+                $sisaPokokBaru = round($baru->sum(fn (LoanInstallment $i) => max(0, (float) $i->pokok - (float) $i->pokok_dibayar)), 2);
+
+                $trx->update([
+                    'sisa_pokok' => $sisaPokokBaru,
+                    'total_dicairkan' => $totalDicairkanBaru,
+                    'total_bunga' => $totalBungaBaru,
+                    'total_bayar' => $totalBayarBaru,
+                    'status' => 'berjalan',
+                ]);
+            }
+
+            $disbursement = LoanDisbursement::create([
+                'loan_id' => $trx->id,
+                'nomor' => $this->nomor->nomorPencairan((int) $tanggal->year),
+                'tanggal' => $tanggal->toDateString(),
+                'jumlah' => $jumlah,
+                'metode' => $metode,
+                'bukti_path' => $data['bukti_path'] ?? null,
+                'keterangan' => blank($data['keterangan'] ?? null) ? null : trim((string) $data['keterangan']),
+                'created_by' => $userId,
+            ]);
+
+            $trx = $trx->fresh(['member']);
+            $disbursement->setRelation('loan', $trx);
+            app(AccountingService::class)->dariPencairanBertahap($disbursement);
+
+            return $disbursement;
+        });
+    }
+
+    /**
+     * Tambah satu agunan pada pinjaman.
+     *
+     * @param  array{nama: string, jenis?: string|null, estimasi_nilai?: int|float|string|null, nomor_bukti?: string|null, keterangan?: string|null, foto_path?: string|null}  $data
+     */
+    public function tambahAgunan(Loan $loan, array $data, int $userId): LoanCollateral
+    {
+        return DB::transaction(function () use ($loan, $data) {
+            $trx = Loan::query()->lockForUpdate()->findOrFail($loan->id);
+            $nama = trim((string) ($data['nama'] ?? ''));
+            if ($nama === '') {
+                throw ValidationException::withMessages(['nama' => 'Nama agunan wajib diisi.']);
+            }
+
+            return LoanCollateral::create([
+                'loan_id' => $trx->id,
+                'nama' => $nama,
+                'jenis' => blank($data['jenis'] ?? null) ? null : trim((string) $data['jenis']),
+                'estimasi_nilai' => round(max(0, (float) ($data['estimasi_nilai'] ?? 0)), 2),
+                'nomor_bukti' => blank($data['nomor_bukti'] ?? null) ? null : trim((string) $data['nomor_bukti']),
+                'keterangan' => blank($data['keterangan'] ?? null) ? null : trim((string) $data['keterangan']),
+                'foto_path' => $data['foto_path'] ?? null,
+                'status' => $trx->status === 'lunas' ? 'tersedia' : 'terpasang',
+            ]);
+        });
+    }
+
+    /**
+     * Alihkan agunan yang sudah tersedia (pinjaman asal lunas) ke pinjaman lain.
+     *
+     * @param  array{tanggal?: string|null, alasan: string, catatan?: string|null}  $data
+     */
+    public function alihkanAgunan(LoanCollateral $collateral, Loan $tujuan, array $data, int $userId): LoanCollateralTransfer
+    {
+        return DB::transaction(function () use ($collateral, $tujuan, $data, $userId) {
+            $agunan = LoanCollateral::query()->lockForUpdate()->findOrFail($collateral->id);
+            $agunan->load('loan.member');
+            $asal = $agunan->loan;
+            $pinjamanTujuan = Loan::query()->lockForUpdate()->findOrFail($tujuan->id);
+            $pinjamanTujuan->load('member');
+
+            if ($agunan->status === 'dikembalikan') {
+                throw ValidationException::withMessages(['umum' => 'Agunan ini sudah dikembalikan kepada anggota dan tidak dapat dialihkan.']);
+            }
+            if (! $agunan->bisaDialihkan()) {
+                throw ValidationException::withMessages(['umum' => 'Agunan hanya dapat dialihkan setelah pinjaman asal berstatus Lunas.']);
+            }
+            if (! $asal || $asal->id === $pinjamanTujuan->id) {
+                throw ValidationException::withMessages(['loan_tujuan_id' => 'Pinjaman tujuan harus berbeda dari pinjaman asal.']);
+            }
+            if (! in_array($pinjamanTujuan->status, ['disetujui', 'berjalan'], true)) {
+                throw ValidationException::withMessages(['loan_tujuan_id' => 'Pinjaman tujuan harus berstatus Disetujui atau Berjalan.']);
+            }
+
+            $alasan = trim((string) ($data['alasan'] ?? ''));
+            if (mb_strlen($alasan) < 3) {
+                throw ValidationException::withMessages(['alasan' => 'Alasan pengalihan wajib diisi minimal 3 karakter.']);
+            }
+
+            $catatan = blank($data['catatan'] ?? null) ? null : trim((string) $data['catatan']);
+            if ($asal->member_id !== $pinjamanTujuan->member_id && blank($catatan)) {
+                throw ValidationException::withMessages(['catatan' => 'Pengalihan ke pinjaman milik anggota lain wajib disertai catatan.']);
+            }
+
+            $tanggal = blank($data['tanggal'] ?? null) ? now()->toDateString() : Carbon::parse($data['tanggal'])->toDateString();
+
+            $agunan->update([
+                'loan_id' => $pinjamanTujuan->id,
+                'status' => 'terpasang',
+                'tanggal_kembali' => null,
+                'diterima_oleh' => null,
+                'catatan_pengembalian' => null,
+                'dikembalikan_oleh' => null,
+            ]);
+
+            return LoanCollateralTransfer::create([
+                'loan_collateral_id' => $agunan->id,
+                'dari_loan_id' => $asal->id,
+                'ke_loan_id' => $pinjamanTujuan->id,
+                'jenis' => 'pengalihan',
+                'tanggal' => $tanggal,
+                'alasan' => $alasan,
+                'catatan' => $catatan,
+                'petugas_id' => $userId,
+            ])->load(['collateral.loan.member', 'dariLoan.member', 'keLoan.member', 'petugas']);
+        });
+    }
+
+    /**
+     * Kembalikan agunan dari pinjaman lunas kepada anggota dengan tanda terima.
+     *
+     * @param  array{tanggal?: string|null, diterima_oleh: string, catatan?: string|null}  $data
+     */
+    public function kembalikanAgunan(LoanCollateral $collateral, array $data, int $userId): LoanCollateralTransfer
+    {
+        return DB::transaction(function () use ($collateral, $data, $userId) {
+            $agunan = LoanCollateral::query()->lockForUpdate()->findOrFail($collateral->id);
+            $agunan->load('loan.member');
+
+            if (! $agunan->bisaDialihkan()) {
+                throw ValidationException::withMessages(['umum' => 'Agunan hanya dapat dikembalikan setelah pinjaman berstatus Lunas.']);
+            }
+
+            $diterima = trim((string) ($data['diterima_oleh'] ?? ''));
+            if ($diterima === '') {
+                throw ValidationException::withMessages(['diterima_oleh' => 'Nama penerima agunan wajib diisi.']);
+            }
+
+            $tanggal = blank($data['tanggal'] ?? null) ? now()->toDateString() : Carbon::parse($data['tanggal'])->toDateString();
+            $catatan = blank($data['catatan'] ?? null) ? null : trim((string) $data['catatan']);
+
+            $agunan->update([
+                'status' => 'dikembalikan',
+                'tanggal_kembali' => $tanggal,
+                'diterima_oleh' => $diterima,
+                'catatan_pengembalian' => $catatan,
+                'dikembalikan_oleh' => $userId,
+            ]);
+
+            return LoanCollateralTransfer::create([
+                'loan_collateral_id' => $agunan->id,
+                'dari_loan_id' => $agunan->loan_id,
+                'ke_loan_id' => null,
+                'jenis' => 'pengembalian',
+                'tanggal' => $tanggal,
+                'alasan' => 'Pengembalian agunan kepada anggota',
+                'catatan' => $catatan,
+                'petugas_id' => $userId,
+            ])->load(['collateral.loan.member', 'dariLoan.member', 'petugas']);
+        });
+    }
+
+    /**
+     * Sinkronkan status agunan mengikuti status pinjaman (lunas => tersedia).
+     */
+    protected function perbaruiStatusAgunan(Loan $loan): void
+    {
+        if ($loan->status === 'lunas') {
+            $loan->collaterals()->where('status', 'terpasang')->update(['status' => 'tersedia']);
+        } elseif (in_array($loan->status, ['berjalan', 'disetujui'], true)) {
+            $loan->collaterals()->where('status', 'tersedia')->update(['status' => 'terpasang']);
+        }
+    }
+
+    /**
+     * Ajukan restrukturisasi pinjaman aktif (tenor, bunga, dan/atau jenis bunga).
+     *
+     * @param  array{tenor_bulan: int|string, bunga_persen: int|float|string, jenis_bunga: string, tanggal?: string|null, alasan: string, catatan?: string|null}  $data
+     */
+    public function ajukanRestrukturisasi(Loan $loan, array $data, int $userId): LoanRestructuring
+    {
+        return DB::transaction(function () use ($loan, $data, $userId) {
+            $trx = Loan::query()->lockForUpdate()->findOrFail($loan->id);
+
+            if ($trx->status === 'lunas') {
+                throw ValidationException::withMessages(['umum' => 'Pinjaman sudah lunas dan tidak dapat direstrukturisasi.']);
+            }
+            if ($trx->status !== 'berjalan') {
+                throw ValidationException::withMessages(['umum' => 'Restrukturisasi hanya dapat diajukan untuk pinjaman berstatus Berjalan.']);
+            }
+
+            $adaMenunggu = $trx->restructurings()->where('status', 'menunggu')->exists();
+            if ($adaMenunggu) {
+                throw ValidationException::withMessages(['umum' => 'Masih ada pengajuan restrukturisasi yang menunggu persetujuan.']);
+            }
+
+            $tenorBaru = (int) ($data['tenor_bulan'] ?? 0);
+            $bungaBaru = round((float) ($data['bunga_persen'] ?? 0), 2);
+            $jenisBaru = (string) ($data['jenis_bunga'] ?? '');
+            $alasan = trim((string) ($data['alasan'] ?? ''));
+
+            if ($tenorBaru < 1 || $tenorBaru > 120) {
+                throw ValidationException::withMessages(['tenor_bulan' => 'Tenor baru harus antara 1 sampai 120 bulan.']);
+            }
+            if ($bungaBaru < 0 || $bungaBaru > 100) {
+                throw ValidationException::withMessages(['bunga_persen' => 'Bunga baru harus antara 0 sampai 100 persen per tahun.']);
+            }
+            if (! array_key_exists($jenisBaru, Loan::daftarJenisBunga())) {
+                throw ValidationException::withMessages(['jenis_bunga' => 'Jenis bunga baru tidak dikenal.']);
+            }
+            if (mb_strlen($alasan) < 5) {
+                throw ValidationException::withMessages(['alasan' => 'Alasan restrukturisasi wajib diisi minimal 5 karakter.']);
+            }
+
+            if ($tenorBaru === (int) $trx->tenor_bulan && abs($bungaBaru - (float) $trx->bunga_persen) < 0.001 && $jenisBaru === $trx->jenis_bunga) {
+                throw ValidationException::withMessages(['umum' => 'Tidak ada perubahan tenor, bunga, atau jenis bunga pada pengajuan ini.']);
+            }
+
+            $installments = $trx->installments()->orderBy('ke')->get();
+            $adaSebagian = $installments->contains(fn (LoanInstallment $i) => ((float) $i->pokok_dibayar + (float) $i->bunga_dibayar > 0.01) && ! $i->lunasPokokBunga());
+            if ($adaSebagian) {
+                throw ValidationException::withMessages(['umum' => 'Selesaikan angsuran yang baru dibayar sebagian sebelum mengajukan restrukturisasi.']);
+            }
+            $sudahLunas = $installments->filter(fn (LoanInstallment $i) => $i->lunasPokokBunga())->count();
+            if ($tenorBaru <= $sudahLunas) {
+                throw ValidationException::withMessages(['tenor_bulan' => 'Tenor baru harus lebih besar dari jumlah angsuran yang sudah lunas ('.$sudahLunas.' angsuran).']);
+            }
+
+            return LoanRestructuring::create([
+                'loan_id' => $trx->id,
+                'tanggal' => blank($data['tanggal'] ?? null) ? now()->toDateString() : Carbon::parse($data['tanggal'])->toDateString(),
+                'tenor_lama' => (int) $trx->tenor_bulan,
+                'tenor_baru' => $tenorBaru,
+                'jenis_bunga_lama' => (string) $trx->jenis_bunga,
+                'jenis_bunga_baru' => $jenisBaru,
+                'bunga_lama' => round((float) $trx->bunga_persen, 2),
+                'bunga_baru' => $bungaBaru,
+                'alasan' => $alasan,
+                'catatan' => blank($data['catatan'] ?? null) ? null : trim((string) $data['catatan']),
+                'status' => 'menunggu',
+                'snapshot_sebelum' => $this->snapshotLoan($trx),
+                'diajukan_oleh' => $userId,
+            ])->load(['loan.member', 'pengaju']);
+        });
+    }
+
+    public function setujuiRestrukturisasi(LoanRestructuring $restructuring, int $userId): LoanRestructuring
+    {
+        return DB::transaction(function () use ($restructuring, $userId) {
+            $r = LoanRestructuring::query()->lockForUpdate()->findOrFail($restructuring->id);
+            if ($r->status !== 'menunggu') {
+                throw ValidationException::withMessages(['umum' => 'Pengajuan restrukturisasi ini sudah diputuskan sebelumnya.']);
+            }
+
+            $trx = Loan::query()->lockForUpdate()->findOrFail($r->loan_id);
+            if ($trx->status === 'lunas') {
+                throw ValidationException::withMessages(['umum' => 'Pinjaman sudah lunas sehingga restrukturisasi tidak dapat disetujui.']);
+            }
+            if ($trx->status !== 'berjalan') {
+                throw ValidationException::withMessages(['umum' => 'Pinjaman tidak lagi berstatus Berjalan.']);
+            }
+            if ($trx->tenor_bulan !== $r->tenor_lama || $trx->jenis_bunga !== $r->jenis_bunga_lama || abs((float) $trx->bunga_persen - (float) $r->bunga_lama) > 0.001) {
+                throw ValidationException::withMessages(['umum' => 'Data pinjaman sudah berubah sejak pengajuan restrukturisasi. Ajukan ulang restrukturisasi.']);
+            }
+
+            $installments = $trx->installments()->orderBy('ke')->lockForUpdate()->get();
+            $adaSebagian = $installments->contains(fn (LoanInstallment $i) => ((float) $i->pokok_dibayar + (float) $i->bunga_dibayar > 0.01) && ! $i->lunasPokokBunga());
+            if ($adaSebagian) {
+                throw ValidationException::withMessages(['umum' => 'Selesaikan angsuran yang baru dibayar sebagian sebelum persetujuan restrukturisasi.']);
+            }
+
+            $sudahLunas = $installments->filter(fn (LoanInstallment $i) => $i->lunasPokokBunga())->count();
+            if ((int) $r->tenor_baru <= $sudahLunas) {
+                throw ValidationException::withMessages(['tenor_bulan' => 'Tenor baru harus lebih besar dari jumlah angsuran yang sudah lunas ('.$sudahLunas.' angsuran).']);
+            }
+
+            $sisaPokok = round($installments->sum(fn (LoanInstallment $i) => max(0, (float) $i->pokok - (float) $i->pokok_dibayar)), 2);
+            if ($sisaPokok <= 0.01) {
+                throw ValidationException::withMessages(['umum' => 'Tidak ada sisa pokok yang perlu dijadwalkan ulang.']);
+            }
+
+            $sisaBulan = (int) $r->tenor_baru - $sudahLunas;
+            $acuan = $sudahLunas > 0
+                ? Carbon::parse($installments->first(fn (LoanInstallment $i) => $i->lunasPokokBunga() && $i->ke === $sudahLunas)?->tanggal_jatuh_tempo ?? $trx->tanggal_mulai)->startOfDay()
+                : Carbon::parse($trx->tanggal_mulai ?? $trx->tanggal_akad)->startOfDay();
+
+            $hasil = $this->simulasi($sisaPokok, $sisaBulan, (string) $r->jenis_bunga_baru, (float) $r->bunga_baru, $acuan);
+
+            $installments->filter(fn (LoanInstallment $i) => ! $i->lunasPokokBunga())->each(fn (LoanInstallment $i) => $i->delete());
+
+            foreach ($hasil['angsuran'] as $baris) {
+                $trx->installments()->create([
+                    'ke' => $sudahLunas + $baris['ke'],
+                    'tanggal_jatuh_tempo' => $baris['tanggal'],
+                    'pokok' => $baris['pokok'],
+                    'bunga' => $baris['bunga'],
+                    'total' => $baris['total'],
+                    'status' => 'belum',
+                ]);
+            }
+
+            $semua = $trx->installments()->get();
+            $trx->update([
+                'tenor_bulan' => (int) $r->tenor_baru,
+                'jenis_bunga' => (string) $r->jenis_bunga_baru,
+                'bunga_persen' => (float) $r->bunga_baru,
+                'sisa_pokok' => $sisaPokok,
+                'total_bunga' => round((float) $semua->sum('bunga'), 2),
+                'total_bayar' => round((float) $semua->sum('total'), 2),
+            ]);
+
+            $trx = $trx->fresh(['installments', 'member']);
+            $r->update([
+                'status' => 'disetujui',
+                'snapshot_sesudah' => $this->snapshotLoan($trx),
+                'diputuskan_oleh' => $userId,
+                'diputuskan_at' => now(),
+            ]);
+
+            return $r->fresh(['loan.member', 'pengaju', 'pemutus']);
+        });
+    }
+
+    public function tolakRestrukturisasi(LoanRestructuring $restructuring, string $alasan, int $userId): LoanRestructuring
+    {
+        $alasan = trim($alasan);
+        if (mb_strlen($alasan) < 5) {
+            throw ValidationException::withMessages(['alasan_penolakan' => 'Alasan penolakan wajib diisi minimal 5 karakter.']);
+        }
+
+        $r = LoanRestructuring::query()->lockForUpdate()->findOrFail($restructuring->id);
+        if ($r->status !== 'menunggu') {
+            throw ValidationException::withMessages(['umum' => 'Pengajuan restrukturisasi ini sudah diputuskan sebelumnya.']);
+        }
+
+        $r->update([
+            'status' => 'ditolak',
+            'alasan_penolakan' => $alasan,
+            'diputuskan_oleh' => $userId,
+            'diputuskan_at' => now(),
+        ]);
+
+        return $r->fresh(['loan.member', 'pengaju', 'pemutus']);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function snapshotLoan(Loan $loan): array
+    {
+        $loan->loadMissing('installments');
+
+        return [
+            'tenor_bulan' => (int) $loan->tenor_bulan,
+            'jenis_bunga' => (string) $loan->jenis_bunga,
+            'bunga_persen' => round((float) $loan->bunga_persen, 2),
+            'pokok' => round((float) $loan->pokok, 2),
+            'sisa_pokok' => round((float) $loan->sisa_pokok, 2),
+            'total_bunga' => round((float) $loan->total_bunga, 2),
+            'total_bayar' => round((float) $loan->total_bayar, 2),
+            'status' => $loan->status,
+            'installments' => $loan->installments()->orderBy('ke')->get()->map(fn (LoanInstallment $i) => [
+                'ke' => $i->ke,
+                'tanggal_jatuh_tempo' => $i->tanggal_jatuh_tempo?->toDateString(),
+                'pokok' => round((float) $i->pokok, 2),
+                'bunga' => round((float) $i->bunga, 2),
+                'total' => round((float) $i->total, 2),
+                'pokok_dibayar' => round((float) $i->pokok_dibayar, 2),
+                'bunga_dibayar' => round((float) $i->bunga_dibayar, 2),
+                'denda' => round((float) $i->denda, 2),
+                'denda_dibayar' => round((float) $i->denda_dibayar, 2),
+                'status' => $i->status,
+            ])->all(),
+        ];
     }
 
     /**
@@ -715,7 +1256,7 @@ class LoanService
             'denda' => round($denda, 2),
             'jatuh_tempo_bulan_ini' => round($jatuhTempoBulanIni, 2),
             'pengajuan_menunggu' => Loan::query()->whereIn('status', ['diajukan', 'diperiksa'])->count(),
-            'total_dicairkan' => (float) Loan::query()->whereIn('status', ['berjalan', 'lunas'])->sum('pokok'),
+            'total_dicairkan' => (float) Loan::query()->whereIn('status', ['berjalan', 'lunas'])->sum('total_dicairkan'),
         ];
     }
 }

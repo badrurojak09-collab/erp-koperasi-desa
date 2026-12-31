@@ -60,6 +60,7 @@
                             data-nominal-map="{{ json_encode(['pokok' => (string) (int) $nominalPokok, 'wajib' => (string) (int) $nominalWajib]) }}"
                             required>
                         @foreach (\App\Models\SavingsTransaction::daftarJenis() as $kode => $label)
+                            @continue($kode === 'penutupan')
                             <option value="{{ $kode }}" @selected(old('jenis', $jenisTerpilih) === $kode)>{{ $label }}</option>
                         @endforeach
                     </select>

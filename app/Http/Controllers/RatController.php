@@ -97,7 +97,7 @@ class RatController extends Controller
         $simpanan = DB::table('savings_transactions')
             ->where('status', 'sah')
             ->whereDate('tanggal', '<=', $sampai)
-            ->selectRaw("COALESCE(SUM(CASE WHEN jenis = 'penarikan' THEN -jumlah ELSE jumlah END), 0) AS total")
+            ->selectRaw("COALESCE(SUM(CASE WHEN jenis IN ('penarikan','penutupan') THEN -jumlah ELSE jumlah END), 0) AS total")
             ->value('total');
 
         $anggotaAktif = Member::query()->whereDate('tanggal_masuk', '<=', $sampai)->where('status', 'aktif')->count();

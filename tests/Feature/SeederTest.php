@@ -11,9 +11,14 @@ use App\Models\BusinessUnit;
 use App\Models\CashDeposit;
 use App\Models\Journal;
 use App\Models\Loan;
+use App\Models\LoanCollateral;
+use App\Models\LoanCollateralTransfer;
+use App\Models\LoanDisbursement;
 use App\Models\LoanInstallment;
 use App\Models\LoanPayment;
+use App\Models\LoanRestructuring;
 use App\Models\Member;
+use App\Models\MemberClosure;
 use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\Sale;
@@ -24,6 +29,7 @@ use App\Models\UmkmPartner;
 use App\Models\UmkmPayment;
 use App\Models\UmkmProduct;
 use App\Models\User;
+use App\Models\WaMessage;
 use App\Services\AccountingService;
 use App\Services\SavingsService;
 use App\Support\Pengaturan;
@@ -95,7 +101,11 @@ class SeederTest extends TestCase
         foreach (Member::all() as $anggota) {
             $saldo = $layanan->saldoMember($anggota);
             $this->assertGreaterThanOrEqual(0.0, $saldo['sukarela'], 'Saldo sukarela '.$anggota->nomor_anggota.' tidak boleh negatif.');
-            $this->assertSame((float) Pengaturan::angka('simpanan_pokok'), $saldo['pokok']);
+            if ($anggota->status === 'keluar') {
+                $this->assertSame(0.0, (float) $saldo['pokok'], 'Saldo pokok anggota keluar harus 0.');
+            } else {
+                $this->assertSame((float) Pengaturan::angka('simpanan_pokok'), $saldo['pokok']);
+            }
         }
         $this->assertSame($layanan->totalSaldoSemua(), collect(Member::all())->sum(fn ($m) => $layanan->saldoMember($m)['total']));
 
@@ -120,6 +130,23 @@ class SeederTest extends TestCase
         $this->assertGreaterThan(0, LoanPayment::where('status', 'sah')->count());
         $this->assertGreaterThan(0, LoanInstallment::where('status', 'terlambat')->count());
         $this->assertDatabaseHas('activity_logs', ['aksi' => 'ubah_pengaturan']);
+
+        // Potongan 7: penutupan keanggotaan, pencairan bertahap, agunan, restrukturisasi, WA.
+        $this->assertSame(1, Member::where('status', 'keluar')->count());
+        $this->assertSame(1, MemberClosure::count());
+        $this->assertSame(1, SavingsTransaction::where('jenis', 'penutupan')->count());
+        $this->assertGreaterThan(0, (float) MemberClosure::firstOrFail()->total_dikembalikan);
+        $this->assertGreaterThanOrEqual(9, Loan::count());
+        $pinjamanBertahap = Loan::where('status', 'berjalan')->whereColumn('total_dicairkan', '<', 'pokok')->first();
+        $this->assertNotNull($pinjamanBertahap, 'Harus ada pinjaman berjalan yang dicairkan bertahap.');
+        $this->assertGreaterThan(1, LoanDisbursement::where('loan_id', $pinjamanBertahap->id)->count());
+        $this->assertGreaterThanOrEqual(2, LoanDisbursement::count());
+        $this->assertGreaterThanOrEqual(2, LoanCollateral::count());
+        $this->assertSame(1, LoanCollateralTransfer::where('jenis', 'pengalihan')->count());
+        $this->assertSame(1, LoanRestructuring::where('status', 'disetujui')->count());
+        $this->assertGreaterThan(0, WaMessage::count());
+        $this->assertGreaterThan(0, WaMessage::where('jenis', 'penutupan_simpanan')->count());
+        $this->assertGreaterThan(0, WaMessage::where('jenis', 'pinjaman_disetujui')->count());
 
         // Potongan 4: akuntansi, SHU 2025 final, unit usaha, dan aset.
         $this->assertSame(31, Account::count());

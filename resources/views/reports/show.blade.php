@@ -36,7 +36,7 @@
                     <label for="jenis">Jenis Simpanan</label>
                     <select id="jenis" name="jenis" class="select">
                         <option value="">Semua jenis</option>
-                        @foreach (['pokok' => 'Simpanan Pokok', 'wajib' => 'Simpanan Wajib', 'sukarela' => 'Simpanan Sukarela', 'penarikan' => 'Penarikan'] as $kode => $label)
+                        @foreach (['pokok' => 'Simpanan Pokok', 'wajib' => 'Simpanan Wajib', 'sukarela' => 'Simpanan Sukarela', 'penarikan' => 'Penarikan', 'penutupan' => 'Penutupan Simpanan'] as $kode => $label)
                             <option value="{{ $kode }}" @selected($filter['jenis'] === $kode)>{{ $label }}</option>
                         @endforeach
                     </select>

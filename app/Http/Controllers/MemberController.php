@@ -77,7 +77,7 @@ class MemberController extends Controller
 
     public function show(Member $member, SavingsService $simpanan): View
     {
-        $member->load('creator');
+        $member->load(['creator', 'closures.creator', 'closures.pengaktif']);
 
         $saldoSimpanan = $simpanan->saldoMember($member);
         $totalSimpanan = $saldoSimpanan['total'];
@@ -90,6 +90,8 @@ class MemberController extends Controller
             'totalSimpanan' => $totalSimpanan,
             'pinjaman' => $pinjaman,
             'sisaPinjaman' => $sisaPinjaman,
+            'closures' => $member->closures,
+            'closureTerakhir' => $member->closures->first(),
         ]);
     }
 

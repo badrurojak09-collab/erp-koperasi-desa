@@ -16,13 +16,38 @@
             <a href="{{ route('members.show', $anggota) }}" class="btn btn--ghost">
                 <x-icon name="arrow-left" /> Profil Anggota
             </a>
-            @can('savings.manage')
-                <a href="{{ route('savings.create', ['member_id' => $anggota->id]) }}" class="btn btn--primary">
-                    <x-icon name="plus" /> Catat Transaksi
+            @if ($anggota->no_hp)
+                @php
+                    $notifWa = app(\App\Services\NotifikasiService::class);
+                    $waUrl = $notifWa->tautanWhatsApp($anggota->no_hp, 'Halo '.$anggota->nama.' ('.$anggota->nomor_anggota.'), total simpanan Anda saat ini '.rupiah($saldo['total']).' di '.\App\Support\Pengaturan::get('nama_koperasi').'. Terima kasih.');
+                @endphp
+                <a href="{{ $waUrl }}" class="btn btn--ghost" target="_blank" rel="noopener">
+                    <x-icon name="whatsapp" /> WhatsApp
                 </a>
+            @endif
+            @can('savings.close')
+                @if ($anggota->status === 'aktif')
+                    <a href="{{ route('members.closure', $anggota) }}" class="btn btn--ghost">
+                        <x-icon name="lock" /> Tutup Keanggotaan
+                    </a>
+                @endif
+            @endcan
+            @can('savings.manage')
+                @if ($anggota->status !== 'keluar')
+                    <a href="{{ route('savings.create', ['member_id' => $anggota->id]) }}" class="btn btn--primary">
+                        <x-icon name="plus" /> Catat Transaksi
+                    </a>
+                @endif
             @endcan
         </div>
     </div>
+
+    @if ($anggota->status === 'keluar')
+        <div class="alert alert--info">
+            <x-icon name="alert" />
+            <div>Anggota ini sudah keluar sejak {{ tanggal_indo($anggota->tanggal_keluar) }}. Transaksi simpanan baru tidak dapat dibuat sampai anggota diaktifkan kembali.</div>
+        </div>
+    @endif
 
     @if ($transaksiTerakhir)
         <div class="alert alert--info no-print">

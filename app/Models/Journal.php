@@ -44,6 +44,7 @@ class Journal extends Model
             'aset' => 'Manajemen Aset',
             'perjalanan' => 'Perjalanan Kendaraan',
             'umkm' => 'UMKM',
+            'penutupan_simpanan' => 'Penutupan Simpanan',
         ];
     }
 

@@ -28,6 +28,7 @@ class ActivityLogger
             'backup' => 'Backup Database',
             'laporan' => 'Laporan & RAT',
             'log' => 'Log Aktivitas',
+            'wa' => 'Notifikasi WhatsApp',
             'umum' => 'Umum',
         ];
     }
@@ -41,6 +42,12 @@ class ActivityLogger
             'login' => 'auth', 'logout' => 'auth', 'ganti_sandi' => 'auth', 'reset_sandi' => 'auth',
             'tambah_anggota' => 'anggota', 'ubah_anggota' => 'anggota', 'hapus_anggota' => 'anggota',
             'impor_anggota' => 'anggota', 'ekspor_anggota' => 'anggota',
+            'tutup_keanggotaan' => 'anggota', 'aktifkan_kembali' => 'anggota',
+            'ubah_wa' => 'pengaturan', 'buat_pengingat_wa' => 'wa', 'tandai_wa_terkirim' => 'wa',
+            'catat_pencairan' => 'pinjaman', 'tambah_agunan' => 'pinjaman', 'alihkan_agunan' => 'pinjaman',
+            'kembalikan_agunan' => 'pinjaman', 'ajukan_restrukturisasi' => 'pinjaman',
+            'setujui_restrukturisasi' => 'pinjaman', 'tolak_restrukturisasi' => 'pinjaman',
+            'penutupan_simpanan' => 'simpanan',
             'ubah_pengaturan' => 'pengaturan', 'ubah_pengaturan_backup' => 'pengaturan',
             'ubah_email' => 'pengaturan', 'tes_email' => 'pengaturan',
             'tambah_pengguna' => 'pengguna', 'ubah_pengguna' => 'pengguna', 'hapus_pengguna' => 'pengguna',

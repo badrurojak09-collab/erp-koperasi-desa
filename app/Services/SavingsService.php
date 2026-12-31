@@ -41,6 +41,24 @@ class SavingsService
         $wajib = (float) ($baris['wajib'] ?? 0);
         $sukarela = (float) ($baris['sukarela'] ?? 0) - (float) ($baris['penarikan'] ?? 0);
 
+        // Transaksi penutupan mengimbangi saldo lama sehingga saldo setelah anggota keluar menjadi 0.
+        $penutupan = SavingsTransaction::query()
+            ->where('member_id', $member->id)
+            ->where('jenis', 'penutupan')
+            ->where('status', 'sah')
+            ->get(['rincian', 'jumlah']);
+
+        foreach ($penutupan as $trx) {
+            $rincian = $trx->rincian ?? [];
+            $pokok -= (float) ($rincian['pokok'] ?? 0);
+            $wajib -= (float) ($rincian['wajib'] ?? 0);
+            $sukarela -= (float) ($rincian['sukarela'] ?? 0);
+        }
+
+        $pokok = max(0.0, round($pokok, 2));
+        $wajib = max(0.0, round($wajib, 2));
+        $sukarela = max(0.0, round($sukarela, 2));
+
         return [
             'pokok' => $pokok,
             'wajib' => $wajib,
@@ -56,7 +74,7 @@ class SavingsService
     {
         return (float) SavingsTransaction::query()
             ->where('status', 'sah')
-            ->selectRaw("COALESCE(SUM(CASE WHEN jenis = 'penarikan' THEN -jumlah ELSE jumlah END), 0) AS total")
+            ->selectRaw("COALESCE(SUM(CASE WHEN jenis IN ('penarikan','penutupan') THEN -jumlah ELSE jumlah END), 0) AS total")
             ->value('total');
     }
 
@@ -71,10 +89,16 @@ class SavingsService
             // Kunci baris anggota agar dua transaksi bersamaan tidak membuat saldo minus.
             $member = Member::query()->lockForUpdate()->findOrFail($data['member_id']);
 
+            if ($member->status === 'keluar') {
+                throw ValidationException::withMessages([
+                    'member_id' => 'Anggota '.$member->nama.' sudah keluar dan tidak dapat membuat transaksi simpanan baru.',
+                ]);
+            }
+
             $jenis = (string) $data['jenis'];
             $jumlah = round((float) $data['jumlah'], 2);
 
-            if (! array_key_exists($jenis, SavingsTransaction::daftarJenis())) {
+            if (! array_key_exists($jenis, SavingsTransaction::daftarJenis()) || $jenis === 'penutupan') {
                 throw ValidationException::withMessages(['jenis' => 'Jenis simpanan tidak dikenal.']);
             }
 
@@ -83,10 +107,17 @@ class SavingsService
             }
 
             if ($jenis === 'pokok') {
+                $penutupanTerakhir = SavingsTransaction::query()
+                    ->where('member_id', $member->id)
+                    ->where('jenis', 'penutupan')
+                    ->where('status', 'sah')
+                    ->max('id');
+
                 $sudahAda = SavingsTransaction::query()
                     ->where('member_id', $member->id)
                     ->where('jenis', 'pokok')
                     ->where('status', 'sah')
+                    ->when($penutupanTerakhir, fn ($q) => $q->where('id', '>', $penutupanTerakhir))
                     ->exists();
 
                 if ($sudahAda) {
@@ -120,6 +151,14 @@ class SavingsService
             ]);
 
             app(AccountingService::class)->dariSimpanan($transaksi->setRelation('member', $member));
+
+            $saldoBaru = $this->saldoMember($member);
+            $jenisNotif = $jenis === 'penarikan' ? 'penarikan' : 'simpanan_masuk';
+            app(NotifikasiService::class)->buatPesan($jenisNotif, $member, [
+                'jumlah' => rupiah($jumlah),
+                'tanggal' => tanggal_indo($tanggal),
+                'sisa' => rupiah($saldoBaru['total']),
+            ], $transaksi->nomor_transaksi);
 
             return $transaksi;
         });
@@ -238,6 +277,8 @@ class SavingsService
                     $saldoSukarela += (float) $trx->jumlah;
                 } elseif ($trx->jenis === 'penarikan') {
                     $saldoSukarela -= (float) $trx->jumlah;
+                } elseif ($trx->jenis === 'penutupan') {
+                    $saldoSukarela = max(0, $saldoSukarela - (float) ($trx->rincian['sukarela'] ?? 0));
                 }
             }
             $trx->setAttribute('saldo_sukarela_setelah', $saldoSukarela);

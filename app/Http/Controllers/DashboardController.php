@@ -27,7 +27,7 @@ class DashboardController extends Controller
 
         $totalSimpanan = (float) DB::table('savings_transactions')
             ->where('status', 'sah')
-            ->selectRaw("COALESCE(SUM(CASE WHEN jenis = 'penarikan' THEN -jumlah ELSE jumlah END), 0) AS total")
+            ->selectRaw("COALESCE(SUM(CASE WHEN jenis IN ('penarikan','penutupan') THEN -jumlah ELSE jumlah END), 0) AS total")
             ->value('total');
 
         $pinjamanBerjalan = Loan::berjalan()->count();
@@ -48,7 +48,7 @@ class DashboardController extends Controller
                 ->where('status', 'sah')
                 ->whereDate('tanggal', '>=', $awal->toDateString())
                 ->whereDate('tanggal', '<=', $akhir->toDateString())
-                ->selectRaw("COALESCE(SUM(CASE WHEN jenis = 'penarikan' THEN -jumlah ELSE jumlah END), 0) AS total")
+                ->selectRaw("COALESCE(SUM(CASE WHEN jenis IN ('penarikan','penutupan') THEN -jumlah ELSE jumlah END), 0) AS total")
                 ->value('total');
 
             $pinjaman = (float) Loan::query()
@@ -78,7 +78,7 @@ class DashboardController extends Controller
         $simpananBulanIni = (float) SavingsTransaction::where('status', 'sah')
             ->whereDate('tanggal', '>=', now()->startOfMonth()->toDateString())
             ->whereDate('tanggal', '<=', now()->endOfMonth()->toDateString())
-            ->selectRaw("COALESCE(SUM(CASE WHEN jenis = 'penarikan' THEN -jumlah ELSE jumlah END), 0) AS total")->value('total');
+            ->selectRaw("COALESCE(SUM(CASE WHEN jenis IN ('penarikan','penutupan') THEN -jumlah ELSE jumlah END), 0) AS total")->value('total');
 
         $ringkasanAkuntansi = $this->akuntansi->ringkasan();
         $ringkasanPenjualan = $this->akuntansi->ringkasanPenjualan(now()->startOfYear()->toDateString(), now()->toDateString());

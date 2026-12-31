@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Loan;
+use App\Models\LoanDisbursement;
 use App\Models\LoanPayment;
 
 /**
@@ -35,6 +36,21 @@ class LoanNumberGenerator
             ->orderByDesc('nomor_kwitansi')
             ->lockForUpdate()
             ->value('nomor_kwitansi');
+
+        $urut = $terakhir ? (int) substr($terakhir, strlen($prefix)) + 1 : 1;
+
+        return $prefix.str_pad((string) $urut, 6, '0', STR_PAD_LEFT);
+    }
+
+    public function nomorPencairan(int $tahun): string
+    {
+        $prefix = 'CR-'.$tahun.'-';
+
+        $terakhir = LoanDisbursement::query()
+            ->where('nomor', 'like', $prefix.'%')
+            ->orderByDesc('nomor')
+            ->lockForUpdate()
+            ->value('nomor');
 
         $urut = $terakhir ? (int) substr($terakhir, strlen($prefix)) + 1 : 1;
 

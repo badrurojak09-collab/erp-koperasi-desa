@@ -23,10 +23,28 @@
                     <x-icon name="loans" /> Pinjaman Anggota
                 </a>
             @endcan
-            @can('savings.manage')
-                <a href="{{ route('savings.create', ['member_id' => $anggota->id]) }}" class="btn btn--ghost">
-                    <x-icon name="plus" /> Catat Simpanan
+            @if ($anggota->no_hp)
+                @php
+                    $notifWa = app(\App\Services\NotifikasiService::class);
+                    $waUrl = $notifWa->tautanWhatsApp($anggota->no_hp, 'Halo '.$anggota->nama.' ('.$anggota->nomor_anggota.'), berikut informasi simpanan Anda di '.\App\Support\Pengaturan::get('nama_koperasi').'. Total simpanan saat ini '.rupiah($totalSimpanan).'. Terima kasih.');
+                @endphp
+                <a href="{{ $waUrl }}" class="btn btn--ghost" target="_blank" rel="noopener">
+                    <x-icon name="whatsapp" /> WhatsApp
                 </a>
+            @endif
+            @can('savings.manage')
+                @if ($anggota->status !== 'keluar')
+                    <a href="{{ route('savings.create', ['member_id' => $anggota->id]) }}" class="btn btn--ghost">
+                        <x-icon name="plus" /> Catat Simpanan
+                    </a>
+                @endif
+            @endcan
+            @can('savings.close')
+                @if ($anggota->status === 'aktif')
+                    <a href="{{ route('members.closure', $anggota) }}" class="btn btn--ghost">
+                        <x-icon name="lock" /> Tutup Keanggotaan
+                    </a>
+                @endif
             @endcan
             @can('members.update')
                 <a href="{{ route('members.edit', $anggota) }}" class="btn btn--primary">
@@ -186,4 +204,96 @@
             </div>
         @endif
     </div>
+
+    @if ($anggota->status === 'keluar')
+        <div class="card" style="margin-top: 16px;">
+            <div class="card__head">
+                <div>
+                    <h2>Keanggotaan Keluar</h2>
+                    <p>Tanggal keluar {{ tanggal_indo($anggota->tanggal_keluar) }} &middot; Alasan: {{ $anggota->alasan_keluar ?: '-' }}</p>
+                </div>
+            </div>
+            @if ($closureTerakhir)
+                <div class="alert alert--info">
+                    <x-icon name="file" />
+                    <div>
+                        Penutupan <strong>{{ $closureTerakhir->nomor_penutupan }}</strong>: total simpanan {{ rupiah($closureTerakhir->total_simpanan) }}, potongan {{ rupiah($closureTerakhir->total_potongan) }}, dikembalikan <strong>{{ rupiah($closureTerakhir->total_dikembalikan) }}</strong>.
+                        <a href="{{ route('members.closure.print', [$anggota, $closureTerakhir]) }}" class="btn btn--primary btn--sm" style="margin-left: 6px;" target="_blank" rel="noopener"><x-icon name="printer" /> Cetak Surat Konfirmasi</a>
+                    </div>
+                </div>
+            @endif
+            @if ($anggota->status === 'keluar')
+                <p class="hint">Anggota keluar tidak dapat membuat transaksi simpanan atau pinjaman baru. Aktivasi kembali memulai saldo simpanan dari Rp 0.</p>
+            @endif
+        </div>
+    @endif
+
+    @if ($closures->isNotEmpty())
+        <div class="card" style="margin-top: 16px;">
+            <div class="card__head">
+                <div>
+                    <h2>Riwayat Penutupan Keanggotaan</h2>
+                    <p>Riwayat penutupan dan aktivasi kembali anggota.</p>
+                </div>
+            </div>
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Nomor</th><th>Tanggal</th><th class="num">Total Simpanan</th><th class="num">Potongan</th><th class="num">Dikembalikan</th><th>Status</th><th>Alasan</th><th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($closures as $cl)
+                            <tr>
+                                <td><strong>{{ $cl->nomor_penutupan }}</strong></td>
+                                <td class="nowrap">{{ tanggal_indo($cl->tanggal) }}</td>
+                                <td class="num">{{ rupiah($cl->total_simpanan) }}</td>
+                                <td class="num">{{ rupiah($cl->total_potongan) }}</td>
+                                <td class="num">{{ rupiah($cl->total_dikembalikan) }}</td>
+                                <td>
+                                    @if ($cl->isDibukaKembali())
+                                        <span class="badge badge--aktif">Dibuka Kembali</span>
+                                        <span class="table__sub">{{ tanggal_indo($cl->dibuka_kembali_at) }}</span>
+                                    @else
+                                        <span class="badge badge--keluar">Ditutup</span>
+                                    @endif
+                                </td>
+                                <td>{{ $cl->alasan ?: '-' }}</td>
+                                <td>
+                                    <a href="{{ route('members.closure.print', [$anggota, $cl]) }}" class="btn btn--ghost btn--sm" target="_blank" rel="noopener"><x-icon name="printer" /> Cetak</a>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    @endif
+
+    @can('savings.close')
+        @if (in_array($anggota->status, ['keluar', 'nonaktif'], true))
+            <div class="card" style="margin-top: 16px;">
+                <div class="card__head">
+                    <div>
+                        <h2>Aktivasi Kembali Anggota</h2>
+                        <p>Aktifkan kembali anggota dengan alasan. Saldo simpanan setelah aktivasi kembali dimulai dari Rp 0.</p>
+                    </div>
+                </div>
+                @if ($errors->has('alasan'))
+                    <div class="alert alert--error" role="alert"><x-icon name="alert" /><div>{{ $errors->first('alasan') }}</div></div>
+                @endif
+                <form method="POST" action="{{ route('members.reactivate', $anggota) }}">
+                    @csrf
+                    <div class="field">
+                        <label for="alasan_aktivasi">Alasan Aktivasi Kembali</label>
+                        <textarea id="alasan_aktivasi" name="alasan" class="textarea" maxlength="1000" required placeholder="Contoh: Anggota kembali berdomisili di desa dan ingin bergabung lagi">{{ old('alasan') }}</textarea>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn--primary" data-confirm-button="Aktifkan kembali anggota {{ $anggota->nama }}? Saldo simpanan dimulai dari Rp 0."><x-icon name="check" /> Aktifkan Kembali</button>
+                    </div>
+                </form>
+            </div>
+        @endif
+    @endcan
 @endsection

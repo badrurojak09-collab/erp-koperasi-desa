@@ -2,10 +2,12 @@
 
 namespace Database\Seeders;
 
+use App\Models\Loan;
 use App\Models\Member;
 use App\Models\User;
 use App\Services\LoanService;
 use App\Services\MemberNumberGenerator;
+use App\Services\PenutupanService;
 use App\Services\SavingsService;
 use App\Support\ActivityLogger;
 use App\Support\Pengaturan;
@@ -81,11 +83,7 @@ class MemberSeeder extends Seeder
             $bulanMasuk = 1 + ($i % 12);
             $tanggalMasuk = Carbon::create($tahunMasuk, $bulanMasuk, 1 + (($i * 4) % 27));
 
-            $status = match (true) {
-                $i % 13 === 0 => 'nonaktif',
-                $i % 17 === 0 => 'keluar',
-                default => 'aktif',
-            };
+            $status = $i % 13 === 0 ? 'nonaktif' : 'aktif';
 
             $members[$i] = $generator->buat([
                 'nik' => $nik,
@@ -121,11 +119,9 @@ class MemberSeeder extends Seeder
                 $mulaiWajib = $batasMinimal->copy();
             }
 
-            $akhirWajib = match ($status) {
-                'keluar' => $tanggalMasuk->copy()->addMonths(4)->startOfMonth(),
-                'nonaktif' => $tanggalMasuk->copy()->addMonths(8)->startOfMonth(),
-                default => $batasWajib->copy(),
-            };
+            $akhirWajib = $status === 'nonaktif'
+                ? $tanggalMasuk->copy()->addMonths(8)->startOfMonth()
+                : $batasWajib->copy();
 
             $bulan = $mulaiWajib->copy();
             while ($bulan->lte($akhirWajib)) {
@@ -173,6 +169,19 @@ class MemberSeeder extends Seeder
         }
 
         $this->seedPinjaman($members, $bendahara?->id, $kasir?->id, $ketua?->id);
+
+        // Demo anggota keluar: 1 anggota aktif tanpa pinjaman ditutup keanggotaannya lewat wizard.
+        $calonKeluar = collect($members)->first(fn (Member $m) => $m->status === 'aktif' && ! $m->loans()->exists() && $m->id !== ($members[0]->id ?? null));
+        if ($calonKeluar && ($bendahara?->id || $ketua?->id)) {
+            app(PenutupanService::class)->tutup($calonKeluar, [
+                'tanggal' => now()->toDateString(),
+                'potongan' => 0,
+                'potongan_keterangan' => null,
+                'metode' => 'tunai',
+                'alasan' => 'Pindah domisili keluar desa',
+            ], $bendahara?->id ?? $ketua?->id);
+        }
+
         $this->seedAktivitas($members, $admin?->id, $pengurus?->id, $bendahara?->id, $kasir?->id);
     }
 
@@ -220,7 +229,7 @@ class MemberSeeder extends Seeder
         ], $bunga);
 
         // 3) Berjalan dengan bunga efektif (menurun), 2 angsuran lunas.
-        $this->buatPinjamanDemo($layanan, $aktif[2], [
+        $pinjamanEfektif = $this->buatPinjamanDemo($layanan, $aktif[2], [
             'pokok' => 4000000, 'tenor_bulan' => 12, 'jenis_bunga' => 'efektif',
             'tujuan' => $keperluan[2], 'agunan' => 'Sertifikat rumah',
             'mulai' => $tanggal(3), 'bayar_ke' => 2,
@@ -228,7 +237,7 @@ class MemberSeeder extends Seeder
         ], $bunga);
 
         // 4) Lunas: tenor 6 bulan, semua angsuran sudah dibayar.
-        $this->buatPinjamanDemo($layanan, $aktif[3], [
+        $pinjamanLunas = $this->buatPinjamanDemo($layanan, $aktif[3], [
             'pokok' => 2000000, 'tenor_bulan' => 6, 'jenis_bunga' => 'flat',
             'tujuan' => $keperluan[3], 'agunan' => null,
             'mulai' => $tanggal(7), 'bayar_ke' => 6,
@@ -276,12 +285,75 @@ class MemberSeeder extends Seeder
         if ($ketuaId) {
             $layanan->tolak($ditolak, 'Kemampuan angsuran belum memadai.', $ketuaId);
         }
+
+        if (! $ketuaId || ! $bendaharaId) {
+            return;
+        }
+
+        // 9) Pinjaman dicairkan bertahap: disetujui bertahap lalu 2 kali pencairan.
+        $pinjamanBertahap = $layanan->ajukan([
+            'member_id' => $aktif[8]->id, 'pokok' => 3000000, 'tenor_bulan' => 12,
+            'jenis_bunga' => 'flat', 'bunga_persen' => $bunga,
+            'tanggal_pengajuan' => $tanggal(1, 1)->toDateString(),
+            'tujuan' => $keperluan[0], 'agunan' => null,
+        ], $pengaju);
+        $layanan->periksa($pinjamanBertahap, $bendaharaId, 'Disetujui dengan pencairan bertahap.');
+        $pinjamanBertahap = $layanan->setujui($pinjamanBertahap, $tanggal(1, 5), $ketuaId, 'Cair bertahap sesuai kebutuhan.', 'bertahap');
+        $layanan->catatPencairan($pinjamanBertahap, [
+            'tanggal' => $tanggal(1, 10)->toDateString(),
+            'jumlah' => 1500000,
+            'metode' => 'tunai',
+            'keterangan' => 'Pencairan tahap 1 untuk modal usaha',
+        ], $bendaharaId);
+        $layanan->catatPencairan($pinjamanBertahap, [
+            'tanggal' => now()->subDays(2)->toDateString(),
+            'jumlah' => 1000000,
+            'metode' => 'transfer',
+            'keterangan' => 'Pencairan tahap 2 untuk tambahan modal',
+        ], $bendaharaId);
+
+        // 10) Dua agunan pada pinjaman lunas, satu agunan dialihkan ke pinjaman lain.
+        if ($pinjamanLunas) {
+            $agunanTanah = $layanan->tambahAgunan($pinjamanLunas, [
+                'nama' => 'Sertifikat Tanah No. 112/Sukamaju',
+                'jenis' => 'Tanah',
+                'estimasi_nilai' => 15000000,
+                'nomor_bukti' => 'SHM-112',
+                'keterangan' => 'Sawah 1.200 m2 atas nama anggota',
+            ], $bendaharaId);
+            $agunanMotor = $layanan->tambahAgunan($pinjamanLunas, [
+                'nama' => 'BPKB Sepeda Motor Honda Beat',
+                'jenis' => 'Kendaraan',
+                'estimasi_nilai' => 8000000,
+                'nomor_bukti' => 'BPKB-2026-0912',
+                'keterangan' => 'Kendaraan operasional harian anggota',
+            ], $bendaharaId);
+
+            $layanan->alihkanAgunan($agunanMotor, $pinjamanBertahap, [
+                'tanggal' => now()->subDay()->toDateString(),
+                'alasan' => 'Pengalihan agunan untuk jaminan tambahan pinjaman yang masih berjalan',
+                'catatan' => 'Dialihkan ke pinjaman anggota lain dengan persetujuan pemilik agunan',
+            ], $bendaharaId);
+        }
+
+        // 11) Satu restrukturisasi pinjaman aktif yang sudah disetujui ketua.
+        if ($pinjamanEfektif) {
+            $restrukturisasi = $layanan->ajukanRestrukturisasi($pinjamanEfektif, [
+                'tanggal' => now()->toDateString(),
+                'tenor_bulan' => 15,
+                'jenis_bunga' => 'efektif',
+                'bunga_persen' => $bunga,
+                'alasan' => 'Penyesuaian tenor karena panen mundur',
+                'catatan' => 'Angsuran dikecilkan agar kemampuan bayar tetap terjaga',
+            ], $bendaharaId);
+            $layanan->setujuiRestrukturisasi($restrukturisasi, $ketuaId);
+        }
     }
 
     /**
      * @param  array<string, mixed>  $opsi
      */
-    protected function buatPinjamanDemo(LoanService $layanan, Member $member, array $opsi, float $bunga): void
+    protected function buatPinjamanDemo(LoanService $layanan, Member $member, array $opsi, float $bunga): ?Loan
     {
         $pinjaman = $layanan->ajukan([
             'member_id' => $member->id,
@@ -298,7 +370,7 @@ class MemberSeeder extends Seeder
             $layanan->periksa($pinjaman, $opsi['bendahara']);
         }
         if (! $opsi['ketua']) {
-            return;
+            return null;
         }
 
         $pinjaman = $layanan->setujui($pinjaman, $opsi['mulai'], $opsi['ketua']);
@@ -314,6 +386,8 @@ class MemberSeeder extends Seeder
                 'keterangan' => 'Angsuran ke-'.$ins->ke.' dibayar tunai',
             ], $opsi['petugas']);
         }
+
+        return $pinjaman->fresh();
     }
 
     /**

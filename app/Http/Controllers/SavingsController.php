@@ -26,8 +26,8 @@ class SavingsController extends Controller
         $query = $this->queryFilter($filter);
 
         $ringkasanDasar = (clone $query)->where('status', 'sah');
-        $totalSetoran = (float) (clone $ringkasanDasar)->where('jenis', '!=', 'penarikan')->sum('jumlah');
-        $totalPenarikan = (float) (clone $ringkasanDasar)->where('jenis', 'penarikan')->sum('jumlah');
+        $totalSetoran = (float) (clone $ringkasanDasar)->whereNotIn('jenis', ['penarikan', 'penutupan'])->sum('jumlah');
+        $totalPenarikan = (float) (clone $ringkasanDasar)->whereIn('jenis', ['penarikan', 'penutupan'])->sum('jumlah');
 
         $transaksi = $query->orderByDesc('tanggal')->orderByDesc('id')->paginate(15)->withQueryString();
 
@@ -61,8 +61,9 @@ class SavingsController extends Controller
     {
         $anggota = Member::query()->orderBy('nama')->get(['id', 'nama', 'nomor_anggota', 'status']);
 
+        $jenisManual = array_diff(array_keys(SavingsTransaction::daftarJenis()), ['penutupan']);
         $jenisTerpilih = (string) $request->query('jenis', old('jenis', 'sukarela'));
-        if (! array_key_exists($jenisTerpilih, SavingsTransaction::daftarJenis())) {
+        if (! in_array($jenisTerpilih, $jenisManual, true)) {
             $jenisTerpilih = 'sukarela';
         }
 
@@ -79,7 +80,7 @@ class SavingsController extends Controller
     {
         $data = $request->validate([
             'member_id' => ['required', 'integer', 'exists:members,id'],
-            'jenis' => ['required', Rule::in(array_keys(SavingsTransaction::daftarJenis()))],
+            'jenis' => ['required', Rule::in(array_diff(array_keys(SavingsTransaction::daftarJenis()), ['penutupan']))],
             'jumlah' => ['required', 'numeric', 'min:1', 'max:1000000000000'],
             'tanggal' => ['required', 'date'],
             'keterangan' => ['nullable', 'string', 'max:255'],

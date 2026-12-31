@@ -65,6 +65,15 @@
                             <x-icon name="loans" /> Pinjaman
                         </a>
                     @endcan
+                    @can('wa.view')
+                        <a href="{{ route('notifications.index') }}" class="nav-link {{ request()->routeIs('notifications.*') ? 'is-active' : '' }}">
+                            <x-icon name="whatsapp" /> Notifikasi WA
+                            @php $antreWa = app(\App\Services\NotifikasiService::class)->jumlahAntre(); @endphp
+                            @if ($antreWa > 0)
+                                <span class="badge badge--menunggu" style="margin-left: auto;">{{ $antreWa }}</span>
+                            @endif
+                        </a>
+                    @endcan
                 @endif
 
                 @can('accounting.view')

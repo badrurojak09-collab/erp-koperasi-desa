@@ -72,8 +72,8 @@ class ReportController extends Controller
         $q = trim((string) $request->query('q', ''));
 
         $anggota = Member::query()
-            ->withSum(['savingsTransactions as total_setoran' => fn ($x) => $x->where('status', 'sah')->where('jenis', '!=', 'penarikan')], 'jumlah')
-            ->withSum(['savingsTransactions as total_penarikan' => fn ($x) => $x->where('status', 'sah')->where('jenis', 'penarikan')], 'jumlah')
+            ->withSum(['savingsTransactions as total_setoran' => fn ($x) => $x->where('status', 'sah')->whereNotIn('jenis', ['penarikan', 'penutupan'])], 'jumlah')
+            ->withSum(['savingsTransactions as total_penarikan' => fn ($x) => $x->where('status', 'sah')->whereIn('jenis', ['penarikan', 'penutupan'])], 'jumlah')
             ->when(array_key_exists($status, ['aktif' => 1, 'nonaktif' => 1, 'keluar' => 1]), fn ($x) => $x->where('status', $status))
             ->when($q !== '', fn ($x) => $x->where(fn ($w) => $w->where('nama', 'like', '%'.$q.'%')->orWhere('nomor_anggota', 'like', '%'.$q.'%')))
             ->orderBy('nomor_anggota')
@@ -98,15 +98,15 @@ class ReportController extends Controller
         $transaksi = SavingsTransaction::query()
             ->with('member')
             ->where('status', 'sah')
-            ->when(in_array($jenis, ['pokok', 'wajib', 'sukarela', 'penarikan'], true), fn ($x) => $x->where('jenis', $jenis))
+            ->when(in_array($jenis, ['pokok', 'wajib', 'sukarela', 'penarikan', 'penutupan'], true), fn ($x) => $x->where('jenis', $jenis))
             ->whereDate('tanggal', '>=', $dari)
             ->whereDate('tanggal', '<=', $sampai)
             ->orderBy('tanggal')
             ->orderBy('id')
             ->get();
 
-        $masuk = round((float) $transaksi->where('jenis', '!=', 'penarikan')->sum('jumlah'), 2);
-        $keluar = round((float) $transaksi->where('jenis', 'penarikan')->sum('jumlah'), 2);
+        $masuk = round((float) $transaksi->whereNotIn('jenis', ['penarikan', 'penutupan'])->sum('jumlah'), 2);
+        $keluar = round((float) $transaksi->whereIn('jenis', ['penarikan', 'penutupan'])->sum('jumlah'), 2);
 
         return [
             'jenis' => 'simpanan',

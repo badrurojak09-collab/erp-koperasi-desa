@@ -21,6 +21,7 @@ class Loan extends Model
         'tanggal_pengajuan',
         'tanggal_mulai',
         'sisa_pokok',
+        'total_dicairkan',
         'total_bunga',
         'total_bayar',
         'status',
@@ -49,6 +50,7 @@ class Loan extends Model
             'diputuskan_at' => 'datetime',
             'pokok' => 'decimal:2',
             'sisa_pokok' => 'decimal:2',
+            'total_dicairkan' => 'decimal:2',
             'total_bunga' => 'decimal:2',
             'total_bayar' => 'decimal:2',
             'bunga_persen' => 'decimal:2',
@@ -116,6 +118,31 @@ class Loan extends Model
         return $this->hasMany(LoanPayment::class)->latest('tanggal_bayar')->latest('id');
     }
 
+    public function disbursements(): HasMany
+    {
+        return $this->hasMany(LoanDisbursement::class)->oldest('tanggal')->oldest('id');
+    }
+
+    public function collaterals(): HasMany
+    {
+        return $this->hasMany(LoanCollateral::class)->latest('id');
+    }
+
+    public function restructurings(): HasMany
+    {
+        return $this->hasMany(LoanRestructuring::class)->latest('tanggal')->latest('id');
+    }
+
+    public function sisaBelumDicairkan(): float
+    {
+        return round(max(0, (float) $this->pokok - (float) $this->total_dicairkan), 2);
+    }
+
+    public function bisaDicairkan(): bool
+    {
+        return in_array($this->status, ['disetujui', 'berjalan'], true) && $this->sisaBelumDicairkan() > 0.01;
+    }
+
     public function scopeBerjalan($query)
     {
         return $query->where('status', 'berjalan');
@@ -124,6 +151,11 @@ class Loan extends Model
     public function scopeAktif($query)
     {
         return $query->whereIn('status', ['berjalan', 'lunas']);
+    }
+
+    public function scopeBisaDicairkan($query)
+    {
+        return $query->whereIn('status', ['disetujui', 'berjalan']);
     }
 
     public function isPengajuan(): bool
@@ -144,6 +176,11 @@ class Loan extends Model
     public function bisaDisetujui(): bool
     {
         return $this->status === 'diperiksa';
+    }
+
+    public function isLunas(): bool
+    {
+        return $this->status === 'lunas';
     }
 
     public function statusLabel(): string

@@ -25,6 +25,8 @@ class Member extends Model
         'no_hp',
         'tanggal_masuk',
         'status',
+        'tanggal_keluar',
+        'alasan_keluar',
         'foto_path',
         'catatan',
         'created_by',
@@ -35,6 +37,7 @@ class Member extends Model
         return [
             'tanggal_lahir' => 'date',
             'tanggal_masuk' => 'date',
+            'tanggal_keluar' => 'date',
         ];
     }
 
@@ -68,6 +71,21 @@ class Member extends Model
     public function loans(): HasMany
     {
         return $this->hasMany(Loan::class);
+    }
+
+    public function closures(): HasMany
+    {
+        return $this->hasMany(MemberClosure::class)->latest('tanggal')->latest('id');
+    }
+
+    public function closureTerakhir(): ?MemberClosure
+    {
+        return $this->closures()->first();
+    }
+
+    public function isAktif(): bool
+    {
+        return $this->status === 'aktif';
     }
 
     public function scopeCari(Builder $query, ?string $kata): Builder

@@ -70,6 +70,21 @@ return [
         'backup_aktif' => '1',
         'backup_jadwal' => 'harian',
         'backup_jumlah_simpan' => '7',
+
+        // Notifikasi WhatsApp (hanya membuka wa.me, tanpa pengiriman otomatis)
+        'wa_nomor_koperasi' => '081234567890',
+        'wa_aktif_simpanan_masuk' => '1',
+        'wa_aktif_penarikan' => '1',
+        'wa_aktif_angsuran_jatuh_tempo' => '1',
+        'wa_aktif_angsuran_diterima' => '1',
+        'wa_aktif_pinjaman_disetujui' => '1',
+        'wa_aktif_penutupan_simpanan' => '1',
+        'wa_template_simpanan_masuk' => 'Yth. {nama} ({nomor}),\nSetoran simpanan Anda sebesar {jumlah} pada {tanggal} telah kami catat. Saldo simpanan Anda saat ini {sisa}. Terima kasih.\n— {nama_koperasi}',
+        'wa_template_penarikan' => 'Yth. {nama} ({nomor}),\nPenarikan simpanan sebesar {jumlah} pada {tanggal} telah kami proses. Saldo simpanan Anda saat ini {sisa}.\n— {nama_koperasi}',
+        'wa_template_angsuran_jatuh_tempo' => 'Yth. {nama} ({nomor}),\nPengingat: angsuran pinjaman Anda sebesar {jumlah} jatuh tempo pada {tanggal}. Sisa kewajiban Anda {sisa}. Mohon segera lakukan pembayaran.\n— {nama_koperasi}',
+        'wa_template_angsuran_diterima' => 'Yth. {nama} ({nomor}),\nPembayaran angsuran sebesar {jumlah} pada {tanggal} telah kami terima. Sisa pokok pinjaman Anda {sisa}. Terima kasih.\n— {nama_koperasi}',
+        'wa_template_pinjaman_disetujui' => 'Yth. {nama} ({nomor}),\nPengajuan pinjaman Anda sebesar {jumlah} telah disetujui pada {tanggal}. Silakan hubungi pengurus untuk proses pencairan. Sisa yang belum dicairkan {sisa}.\n— {nama_koperasi}',
+        'wa_template_penutupan_simpanan' => 'Yth. {nama} ({nomor}),\nKeanggotaan Anda telah ditutup pada {tanggal}. Total simpanan yang dikembalikan sebesar {jumlah}. Sisa simpanan Anda {sisa}. Terima kasih telah menjadi anggota.\n— {nama_koperasi}',
     ],
 
     // Pengelompokan kolom di halaman Pengaturan

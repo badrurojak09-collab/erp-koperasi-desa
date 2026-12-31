@@ -15,6 +15,7 @@ class SavingsTransaction extends Model
         'jumlah',
         'tanggal',
         'keterangan',
+        'rincian',
         'status',
         'koreksi_dari_id',
         'created_by',
@@ -25,6 +26,7 @@ class SavingsTransaction extends Model
         return [
             'tanggal' => 'date',
             'jumlah' => 'decimal:2',
+            'rincian' => 'array',
         ];
     }
 
@@ -35,6 +37,7 @@ class SavingsTransaction extends Model
             'wajib' => 'Simpanan Wajib',
             'sukarela' => 'Simpanan Sukarela',
             'penarikan' => 'Penarikan Sukarela',
+            'penutupan' => 'Penutupan Simpanan',
         ];
     }
 
@@ -97,7 +100,12 @@ class SavingsTransaction extends Model
 
     public function isPenarikan(): bool
     {
-        return $this->jenis === 'penarikan';
+        return in_array($this->jenis, ['penarikan', 'penutupan'], true);
+    }
+
+    public function isPenutupan(): bool
+    {
+        return $this->jenis === 'penutupan';
     }
 
     public function jenisLabel(): string

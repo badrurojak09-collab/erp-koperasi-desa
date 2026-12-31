@@ -7,6 +7,11 @@
             <x-icon name="file" /> Email / SMTP
         </a>
     @endcan
+    @can('settings.manage')
+        <a href="{{ route('settings.wa.index') }}" class="btn btn--sm {{ request()->routeIs('settings.wa.*') ? 'btn--primary' : 'btn--ghost' }}">
+            <x-icon name="whatsapp" /> WhatsApp
+        </a>
+    @endcan
     @can('backup.manage')
         <a href="{{ route('settings.backup.index') }}" class="btn btn--sm {{ request()->routeIs('settings.backup.*') ? 'btn--primary' : 'btn--ghost' }}">
             <x-icon name="download" /> Backup Database

@@ -11,8 +11,10 @@ use App\Models\CashDeposit;
 use App\Models\Journal;
 use App\Models\JournalLine;
 use App\Models\Loan;
+use App\Models\LoanDisbursement;
 use App\Models\LoanPayment;
 use App\Models\Member;
+use App\Models\MemberClosure;
 use App\Models\PeriodClosing;
 use App\Models\Purchase;
 use App\Models\Sale;
@@ -395,6 +397,72 @@ class AccountingService
             ],
             'Pencairan pinjaman '.$loan->nomor_pinjaman.' untuk '.($loan->member?->nama ?? 'Anggota'),
             $loan->disetujui_oleh ?? $loan->created_by
+        );
+    }
+
+    /**
+     * Jurnal otomatis pencairan pinjaman bertahap per surat pencairan (CR).
+     */
+    public function dariPencairanBertahap(LoanDisbursement $disbursement): ?Journal
+    {
+        $disbursement->loadMissing('loan.member');
+        $loan = $disbursement->loan;
+        $jumlah = round((float) $disbursement->jumlah, 2);
+        if (! $loan || $jumlah <= 0) {
+            return null;
+        }
+
+        $akunKas = $disbursement->metode === 'transfer' ? self::BANK : self::KAS;
+
+        return $this->jurnalOtomatis(
+            Carbon::parse($disbursement->tanggal)->toDateString(), 'pinjaman', $disbursement->nomor,
+            $disbursement->getMorphClass(), $disbursement->id,
+            [
+                ['kode' => self::PIUTANG_PINJAMAN, 'debit' => $jumlah],
+                ['kode' => $akunKas, 'kredit' => $jumlah],
+            ],
+            'Pencairan pinjaman '.$loan->nomor_pinjaman.' '.$disbursement->nomor.' untuk '.($loan->member?->nama ?? 'Anggota'),
+            $disbursement->created_by ?? $loan->disetujui_oleh ?? $loan->created_by
+        );
+    }
+
+    /**
+     * Jurnal otomatis penutupan simpanan anggota (debit seluruh simpanan, kredit kas/bank
+     * dan pendapatan lain untuk potongan bila ada).
+     */
+    public function dariPenutupanSimpanan(MemberClosure $closure): ?Journal
+    {
+        $closure->loadMissing('member');
+        $totalSimpanan = round((float) $closure->total_simpanan, 2);
+        if ($totalSimpanan <= 0) {
+            return null;
+        }
+
+        $rincian = $closure->rincian_simpanan ?? [];
+        $baris = [];
+        foreach (['pokok' => self::SIMPANAN_POKOK, 'wajib' => self::SIMPANAN_WAJIB, 'sukarela' => self::SIMPANAN_SUKARELA] as $kunci => $kode) {
+            $nilai = round((float) ($rincian[$kunci] ?? 0), 2);
+            if ($nilai > 0) {
+                $baris[] = ['kode' => $kode, 'debit' => $nilai];
+            }
+        }
+
+        $dikembalikan = round((float) $closure->total_dikembalikan, 2);
+        $potongan = round((float) $closure->total_potongan, 2);
+        $akunKas = $closure->metode === 'transfer' ? self::BANK : self::KAS;
+
+        if ($dikembalikan > 0) {
+            $baris[] = ['kode' => $akunKas, 'kredit' => $dikembalikan];
+        }
+        if ($potongan > 0) {
+            $baris[] = ['kode' => self::PENDAPATAN_LAIN, 'kredit' => $potongan];
+        }
+
+        return $this->jurnalOtomatis(
+            Carbon::parse($closure->tanggal)->toDateString(), 'penutupan_simpanan', $closure->nomor_penutupan,
+            $closure->getMorphClass(), $closure->id, $baris,
+            'Penutupan simpanan '.($closure->member?->nama ?? 'Anggota').' ('.$closure->nomor_penutupan.')',
+            $closure->created_by
         );
     }
 
@@ -1601,10 +1669,27 @@ class AccountingService
             ->get()
             ->keyBy('member_id');
 
+        // Penutupan simpanan mengurangi saldo tiap komponen simpanan anggota.
+        $penutupanRows = DB::table('savings_transactions')
+            ->where('status', 'sah')
+            ->where('jenis', 'penutupan')
+            ->whereDate('tanggal', '<=', $sampai)
+            ->get(['member_id', 'rincian']);
+        $penutupanPerAnggota = [];
+        foreach ($penutupanRows as $barisTutup) {
+            $rincianTutup = json_decode((string) $barisTutup->rincian, true) ?: [];
+            $idAnggota = $barisTutup->member_id;
+            $penutupanPerAnggota[$idAnggota] = [
+                'pokok' => ($penutupanPerAnggota[$idAnggota]['pokok'] ?? 0) + (float) ($rincianTutup['pokok'] ?? 0),
+                'wajib' => ($penutupanPerAnggota[$idAnggota]['wajib'] ?? 0) + (float) ($rincianTutup['wajib'] ?? 0),
+                'sukarela' => ($penutupanPerAnggota[$idAnggota]['sukarela'] ?? 0) + (float) ($rincianTutup['sukarela'] ?? 0),
+            ];
+        }
+
         // Partisipasi anggota selama tahun buku: setoran simpanan + pembayaran pinjaman.
         $partisipasiSimpanan = DB::table('savings_transactions')
             ->where('status', 'sah')
-            ->where('jenis', '!=', 'penarikan')
+            ->whereNotIn('jenis', ['penarikan', 'penutupan'])
             ->whereDate('tanggal', '>=', $dari)
             ->whereDate('tanggal', '<=', $sampai)
             ->selectRaw('member_id, COALESCE(SUM(jumlah), 0) AS total')
@@ -1628,9 +1713,10 @@ class AccountingService
 
         foreach ($members as $m) {
             $s = $simpananRows[$m->id] ?? null;
-            $pokok = round((float) ($s->pokok ?? 0), 2);
-            $wajib = round((float) ($s->wajib ?? 0), 2);
-            $sukarela = round((float) ($s->sukarela_masuk ?? 0) - (float) ($s->penarikan ?? 0), 2);
+            $tutup = $penutupanPerAnggota[$m->id] ?? [];
+            $pokok = round(max(0, (float) ($s->pokok ?? 0) - (float) ($tutup['pokok'] ?? 0)), 2);
+            $wajib = round(max(0, (float) ($s->wajib ?? 0) - (float) ($tutup['wajib'] ?? 0)), 2);
+            $sukarela = round(max(0, (float) ($s->sukarela_masuk ?? 0) - (float) ($s->penarikan ?? 0) - (float) ($tutup['sukarela'] ?? 0)), 2);
             $totalSimpananAnggota = round($pokok + $wajib + $sukarela, 2);
             $partisipasi = round((float) ($partisipasiSimpanan[$m->id] ?? 0) + (float) ($partisipasiPinjaman[$m->id] ?? 0), 2);
 

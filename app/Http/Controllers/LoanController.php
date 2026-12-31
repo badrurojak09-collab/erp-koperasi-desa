@@ -158,7 +158,18 @@ class LoanController extends Controller
 
     public function show(Loan $loan): View
     {
-        $loan->load(['member', 'creator', 'pengaju', 'pemeriksa', 'penyetuju', 'pemutus']);
+        $loan->load([
+            'member', 'creator', 'pengaju', 'pemeriksa', 'penyetuju', 'pemutus',
+            'disbursements.creator', 'collaterals.transfers.petugas', 'collaterals.transfers.dariLoan.member', 'collaterals.transfers.keLoan.member',
+            'restructurings.pengaju', 'restructurings.pemutus',
+        ]);
+
+        $pinjamanTujuan = Loan::query()
+            ->with('member')
+            ->whereIn('status', ['disetujui', 'berjalan'])
+            ->where('id', '!=', $loan->id)
+            ->orderByDesc('tanggal_pengajuan')
+            ->get();
 
         $installments = $loan->installments()->get();
         $anggaran = $installments->map(function (LoanInstallment $ins) {
@@ -184,6 +195,7 @@ class LoanController extends Controller
             ],
             'sisaKewajiban' => $this->layanan->sisaKewajiban($loan, now()),
             'pelunasan' => $this->layanan->hitungPelunasan($loan, now()),
+            'pinjamanTujuan' => $pinjamanTujuan,
         ]);
     }
 
@@ -231,24 +243,37 @@ class LoanController extends Controller
         $data = $request->validate([
             'tanggal_mulai' => ['required', 'date'],
             'catatan' => ['nullable', 'string', 'max:500'],
+            'mode_pencairan' => ['nullable', Rule::in(['penuh', 'bertahap'])],
+            'metode_pencairan' => ['nullable', Rule::in(['tunai', 'transfer'])],
         ], [
             'tanggal_mulai.required' => 'Tanggal mulai angsuran wajib diisi.',
             'tanggal_mulai.date' => 'Tanggal mulai angsuran tidak valid.',
+            'mode_pencairan.in' => 'Mode pencairan tidak dikenal.',
+            'metode_pencairan.in' => 'Metode pencairan tidak dikenal.',
         ], [
             'tanggal_mulai' => 'tanggal mulai',
             'catatan' => 'catatan',
+            'mode_pencairan' => 'mode pencairan',
+            'metode_pencairan' => 'metode pencairan',
         ]);
 
-        $pinjaman = $this->layanan->setujui($loan, $data['tanggal_mulai'], $request->user()->id, $data['catatan'] ?? null);
+        $mode = $data['mode_pencairan'] ?? 'penuh';
+        $metode = $data['metode_pencairan'] ?? 'tunai';
+
+        $pinjaman = $this->layanan->setujui($loan, $data['tanggal_mulai'], $request->user()->id, $data['catatan'] ?? null, $mode, $metode);
         $pinjaman->load('member');
 
         ActivityLogger::catat(
             'setujui_pinjaman',
-            'Menyetujui pinjaman '.$pinjaman->nomor_pinjaman.' ('.$pinjaman->member->nama.') senilai '.rupiah($pinjaman->pokok).' dengan '.$pinjaman->tenor_bulan.' angsuran',
+            'Menyetujui pinjaman '.$pinjaman->nomor_pinjaman.' ('.$pinjaman->member->nama.') senilai '.rupiah($pinjaman->pokok).' dengan '.$pinjaman->tenor_bulan.' angsuran (pencairan '.$mode.')',
             $pinjaman,
         );
 
-        return redirect()->route('loans.show', $pinjaman)->with('status', 'Pinjaman '.$pinjaman->nomor_pinjaman.' disetujui. Jadwal angsuran otomatis sudah dibuat.');
+        $pesan = $mode === 'bertahap'
+            ? 'Pinjaman '.$pinjaman->nomor_pinjaman.' disetujui. Silakan catat pencairan pinjaman (penuh atau bertahap). Jadwal angsuran dibuat dari jumlah yang dicairkan.'
+            : 'Pinjaman '.$pinjaman->nomor_pinjaman.' disetujui. Jadwal angsuran otomatis sudah dibuat dan pencairan penuh tercatat.';
+
+        return redirect()->route('loans.show', $pinjaman)->with('status', $pesan);
     }
 
     public function tolak(Request $request, Loan $loan): RedirectResponse

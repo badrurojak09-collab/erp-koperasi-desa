@@ -17,10 +17,15 @@ use App\Http\Controllers\BusinessUnitController;
 use App\Http\Controllers\CashDepositController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\JournalController;
+use App\Http\Controllers\LoanCollateralController;
 use App\Http\Controllers\LoanController;
+use App\Http\Controllers\LoanDisbursementController;
 use App\Http\Controllers\LoanPaymentController;
+use App\Http\Controllers\LoanRestructuringController;
+use App\Http\Controllers\MemberClosureController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\ModuleController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\PurchaseController;
 use App\Http\Controllers\RatController;
@@ -30,6 +35,7 @@ use App\Http\Controllers\SavingsController;
 use App\Http\Controllers\SavingsCorrectionController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\SettingEmailController;
+use App\Http\Controllers\SettingWaController;
 use App\Http\Controllers\ShuController;
 use App\Http\Controllers\StockAdjustmentController;
 use App\Http\Controllers\UmkmController;
@@ -73,6 +79,16 @@ Route::middleware('auth')->group(function () {
     Route::get('/anggota/impor', [MemberController::class, 'importForm'])->middleware('permission:members.import')->name('members.import.form');
     Route::post('/anggota/impor', [MemberController::class, 'import'])->middleware('permission:members.import')->name('members.import');
     Route::get('/anggota/template', [MemberController::class, 'template'])->middleware('permission:members.import')->name('members.template');
+
+    // Penutupan keanggotaan (anggota keluar) dan aktivasi kembali
+    Route::middleware('permission:savings.close')->group(function () {
+        Route::get('/anggota/{member}/penutupan', [MemberClosureController::class, 'review'])->name('members.closure');
+        Route::post('/anggota/{member}/penutupan', [MemberClosureController::class, 'store'])->name('members.closure.store');
+        Route::post('/anggota/{member}/aktifkan-kembali', [MemberClosureController::class, 'aktifkan'])->name('members.reactivate');
+    });
+    Route::get('/anggota/{member}/penutupan/{closure}/cetak', [MemberClosureController::class, 'cetak'])
+        ->middleware('permission:members.view')->whereNumber(['member', 'closure'])->name('members.closure.print');
+
     Route::get('/anggota/{member}', [MemberController::class, 'show'])->middleware('permission:members.view')->name('members.show');
     Route::get('/anggota/{member}/ubah', [MemberController::class, 'edit'])->middleware('permission:members.update')->name('members.edit');
     Route::put('/anggota/{member}', [MemberController::class, 'update'])->middleware('permission:members.update')->name('members.update');
@@ -112,6 +128,29 @@ Route::middleware('auth')->group(function () {
             Route::get('/angsuran', [LoanController::class, 'installments'])->name('installments');
             Route::get('/simulasi', [LoanController::class, 'simulasi'])->name('simulasi');
             Route::get('/pembayaran/{payment}/kwitansi', [LoanPaymentController::class, 'kwitansi'])->name('payment.kwitansi');
+            Route::get('/agunan/{collateral}/pengalihan/{transfer}/cetak', [LoanCollateralController::class, 'cetak'])
+                ->whereNumber(['collateral', 'transfer'])->name('collateral.print');
+        });
+
+        // Pencairan penuh/bertahap
+        Route::middleware('permission:loans.disburse')->group(function () {
+            Route::post('/{loan}/pencairan', [LoanDisbursementController::class, 'store'])->whereNumber('loan')->name('disbursement.store');
+        });
+
+        // Agunan: tambah, alihkan, kembalikan
+        Route::middleware('permission:loans.collateral')->group(function () {
+            Route::post('/{loan}/agunan', [LoanCollateralController::class, 'store'])->whereNumber('loan')->name('collateral.store');
+            Route::post('/agunan/{collateral}/alihkan', [LoanCollateralController::class, 'alihkan'])->whereNumber('collateral')->name('collateral.transfer');
+            Route::post('/agunan/{collateral}/kembalikan', [LoanCollateralController::class, 'kembalikan'])->whereNumber('collateral')->name('collateral.return');
+        });
+
+        // Restrukturisasi pinjaman
+        Route::middleware('permission:loans.restructure')->group(function () {
+            Route::post('/{loan}/restrukturisasi', [LoanRestructuringController::class, 'store'])->whereNumber('loan')->name('restructure.store');
+        });
+        Route::middleware('permission:loans.restructure.approve')->group(function () {
+            Route::post('/restrukturisasi/{restructuring}/setujui', [LoanRestructuringController::class, 'setujui'])->whereNumber('restructuring')->name('restructure.approve');
+            Route::post('/restrukturisasi/{restructuring}/tolak', [LoanRestructuringController::class, 'tolak'])->whereNumber('restructuring')->name('restructure.reject');
         });
 
         Route::middleware('permission:loans.manage')->group(function () {
@@ -352,6 +391,19 @@ Route::middleware('auth')->group(function () {
         Route::get('/pengaturan/email', [SettingEmailController::class, 'index'])->name('settings.email.index');
         Route::put('/pengaturan/email', [SettingEmailController::class, 'update'])->name('settings.email.update');
         Route::post('/pengaturan/email/tes', [SettingEmailController::class, 'kirimTes'])->name('settings.email.test');
+    });
+
+    // Pengaturan WhatsApp (template, nomor koperasi, aktif/nonaktif per kejadian)
+    Route::middleware('permission:settings.manage')->prefix('pengaturan/whatsapp')->name('settings.wa.')->group(function () {
+        Route::get('/', [SettingWaController::class, 'index'])->name('index');
+        Route::put('/', [SettingWaController::class, 'update'])->name('update');
+    });
+
+    // Notifikasi WhatsApp (antrean dan riwayat pesan wa.me)
+    Route::prefix('notifikasi')->name('notifications.')->group(function () {
+        Route::get('/', [NotificationController::class, 'index'])->middleware('permission:wa.view')->name('index');
+        Route::post('/pengingat', [NotificationController::class, 'pengingat'])->middleware('permission:wa.manage')->name('reminder');
+        Route::post('/{waMessage}/terkirim', [NotificationController::class, 'tandaiTerkirim'])->middleware('permission:wa.manage')->whereNumber('waMessage')->name('sent');
     });
 
     // Backup database (khusus super admin)
