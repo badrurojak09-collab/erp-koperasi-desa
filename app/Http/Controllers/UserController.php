@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Support\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
@@ -99,6 +100,33 @@ class UserController extends Controller
         ActivityLogger::catat('ubah_pengguna', 'Mengubah pengguna '.$user->name.' ('.$user->roleLabel().')', $user);
 
         return redirect()->route('users.index')->with('status', 'Pengguna '.$user->name.' berhasil diperbarui.');
+    }
+
+    /**
+     * Reset kata sandi manual oleh super admin. Bila kolom sandi kosong, sandi acak dibuat.
+     */
+    public function resetPassword(Request $request, User $user): RedirectResponse
+    {
+        $data = $request->validate([
+            'password' => ['nullable', 'string', 'confirmed', Password::min(8)],
+        ], [
+            'password.confirmed' => 'Konfirmasi kata sandi tidak sama.',
+            'password.min' => 'Kata sandi minimal 8 karakter.',
+        ], ['password' => 'kata sandi']);
+
+        if (filled($data['password'] ?? null)) {
+            $sandi = (string) $data['password'];
+            $user->forceFill(['password' => $sandi])->save();
+            ActivityLogger::catat('reset_sandi_pengguna', 'Reset kata sandi pengguna '.$user->name, $user);
+
+            return redirect()->route('users.index')->with('status', 'Kata sandi '.$user->name.' berhasil direset.');
+        }
+
+        $sandi = Str::password(12, true, true, false);
+        $user->forceFill(['password' => $sandi])->save();
+        ActivityLogger::catat('reset_sandi_pengguna', 'Reset kata sandi pengguna '.$user->name.' (sandi acak)', $user);
+
+        return redirect()->route('users.index')->with('status', 'Kata sandi '.$user->name.' berhasil direset menjadi: '.$sandi.' — catat dan berikan kepada pengguna.');
     }
 
     public function destroy(Request $request, User $user): RedirectResponse

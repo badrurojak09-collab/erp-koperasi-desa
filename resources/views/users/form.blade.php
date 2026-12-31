@@ -110,6 +110,38 @@
         </div>
     </form>
 
+    @if ($mode === 'ubah')
+        <div class="card">
+            <div class="card__head">
+                <div>
+                    <h2>Reset Kata Sandi Manual</h2>
+                    <p>Kosongkan kolom sandi untuk membuat kata sandi acak. Kata sandi baru langsung ditampilkan setelah disimpan agar dapat diberikan kepada pengguna.</p>
+                </div>
+            </div>
+            @if ($errors->has('password') && old('_form_reset') === '1')
+                <div class="alert alert--error"><x-icon name="alert" /><div>{{ $errors->first('password') }}</div></div>
+            @endif
+            <form method="POST" action="{{ route('users.reset-password', $user) }}" novalidate>
+                @csrf
+                <input type="hidden" name="_form_reset" value="1">
+                <div class="form-grid">
+                    <div class="field">
+                        <label for="reset_password">Kata Sandi Baru <span class="opsional">(kosongkan untuk sandi acak)</span></label>
+                        <input type="password" id="reset_password" name="password" class="input" autocomplete="new-password">
+                        <span class="hint">Minimal 8 karakter bila diisi.</span>
+                    </div>
+                    <div class="field">
+                        <label for="reset_password_confirmation">Ulangi Kata Sandi Baru</label>
+                        <input type="password" id="reset_password_confirmation" name="password_confirmation" class="input" autocomplete="new-password">
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn--danger" data-confirm-button="Reset kata sandi pengguna {{ $user->name }}?"><x-icon name="lock" /> Reset Kata Sandi</button>
+                </div>
+            </form>
+        </div>
+    @endif
+
     <div class="card">
         <div class="card__head">
             <div>

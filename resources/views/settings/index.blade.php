@@ -27,6 +27,8 @@
         </div>
     </div>
 
+    @include('settings._tabs')
+
     @unless ($bisaUbah)
         <div class="alert alert--info">
             <x-icon name="eye" />

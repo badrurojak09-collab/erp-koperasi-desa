@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class UmkmProduct extends Model
 {
@@ -33,6 +34,11 @@ class UmkmProduct extends Model
     public function opnames(): HasMany
     {
         return $this->hasMany(UmkmStockOpname::class, 'product_id')->orderByDesc('tanggal')->orderByDesc('id');
+    }
+
+    public function produkUnitUsaha(): HasOne
+    {
+        return $this->hasOne(Product::class, 'umkm_product_id');
     }
 
     public function margin(): float

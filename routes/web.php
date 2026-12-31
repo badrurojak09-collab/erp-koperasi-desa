@@ -2,14 +2,17 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AccountingController;
+use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AssetCategoryController;
 use App\Http\Controllers\AssetController;
 use App\Http\Controllers\AssetDepreciationController;
 use App\Http\Controllers\AssetMutationController;
 use App\Http\Controllers\AssetReportController;
 use App\Http\Controllers\AssetTripController;
+use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordController;
+use App\Http\Controllers\BackupController;
 use App\Http\Controllers\BusinessUnitController;
 use App\Http\Controllers\CashDepositController;
 use App\Http\Controllers\DashboardController;
@@ -26,6 +29,7 @@ use App\Http\Controllers\SaleController;
 use App\Http\Controllers\SavingsController;
 use App\Http\Controllers\SavingsCorrectionController;
 use App\Http\Controllers\SettingController;
+use App\Http\Controllers\SettingEmailController;
 use App\Http\Controllers\ShuController;
 use App\Http\Controllers\StockAdjustmentController;
 use App\Http\Controllers\UmkmController;
@@ -42,6 +46,12 @@ Route::redirect('/', '/dasbor');
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');
     Route::post('/login', [LoginController::class, 'store'])->name('login.store');
+
+    // Lupa dan reset kata sandi lewat email
+    Route::get('/lupa-sandi', [ForgotPasswordController::class, 'create'])->name('password.request');
+    Route::post('/lupa-sandi', [ForgotPasswordController::class, 'store'])->name('password.email');
+    Route::get('/reset-sandi/{token}', [ForgotPasswordController::class, 'edit'])->name('password.reset');
+    Route::post('/reset-sandi', [ForgotPasswordController::class, 'update'])->name('password.store');
 });
 
 // Wajib masuk
@@ -273,6 +283,12 @@ Route::middleware('auth')->group(function () {
             Route::post('/barang-masuk', [UmkmGoodsReceiptController::class, 'store'])->name('receipts.store');
         });
 
+        // Salin barang UMKM menjadi produk Unit Usaha agar bisa dijual lewat kasir
+        Route::post('/barang/{product}/jadikan-produk-unit', [UmkmProductController::class, 'jadikanProdukUnit'])
+            ->whereNumber('product')
+            ->middleware('permission:business.manage')
+            ->name('products.to_business');
+
         Route::middleware('permission:umkm.manage')->group(function () {
             Route::get('/mitra/baru', [UmkmController::class, 'create'])->name('create');
             Route::post('/mitra', [UmkmController::class, 'store'])->name('store');
@@ -323,12 +339,35 @@ Route::middleware('auth')->group(function () {
         Route::post('/pengguna', [UserController::class, 'store'])->name('users.store');
         Route::get('/pengguna/{user}/ubah', [UserController::class, 'edit'])->name('users.edit');
         Route::put('/pengguna/{user}', [UserController::class, 'update'])->name('users.update');
+        Route::post('/pengguna/{user}/reset-sandi', [UserController::class, 'resetPassword'])->name('users.reset-password');
         Route::delete('/pengguna/{user}', [UserController::class, 'destroy'])->name('users.destroy');
     });
 
     // Pengaturan koperasi
     Route::get('/pengaturan', [SettingController::class, 'index'])->middleware('permission:settings.view')->name('settings.index');
     Route::put('/pengaturan', [SettingController::class, 'update'])->middleware('permission:settings.manage')->name('settings.update');
+
+    // Pengaturan email/SMTP (khusus super admin)
+    Route::middleware('permission:settings.email')->group(function () {
+        Route::get('/pengaturan/email', [SettingEmailController::class, 'index'])->name('settings.email.index');
+        Route::put('/pengaturan/email', [SettingEmailController::class, 'update'])->name('settings.email.update');
+        Route::post('/pengaturan/email/tes', [SettingEmailController::class, 'kirimTes'])->name('settings.email.test');
+    });
+
+    // Backup database (khusus super admin)
+    Route::middleware('permission:backup.manage')->prefix('pengaturan/backup')->name('settings.backup.')->group(function () {
+        Route::get('/', [BackupController::class, 'index'])->name('index');
+        Route::put('/', [BackupController::class, 'updateSettings'])->name('update');
+        Route::post('/', [BackupController::class, 'store'])->name('store');
+        Route::get('/{nama}/unduh', [BackupController::class, 'download'])->where('nama', '[^/]+')->name('download');
+        Route::delete('/{nama}', [BackupController::class, 'destroy'])->where('nama', '[^/]+')->name('destroy');
+    });
+
+    // Log aktivitas (khusus super admin)
+    Route::middleware('permission:logs.view')->prefix('log-aktivitas')->name('logs.')->group(function () {
+        Route::get('/', [ActivityLogController::class, 'index'])->name('index');
+        Route::get('/ekspor', [ActivityLogController::class, 'export'])->name('export');
+    });
 
     // Menu modul potongan berikutnya (halaman siap isi)
     foreach (config('akses.modul', []) as $slug => $definisi) {

@@ -56,6 +56,20 @@ return [
         // Tampilan
         'tema' => 'krem',
         'warna_aksen' => 'hutan',
+
+        // Email / SMTP untuk reset kata sandi dan email uji coba
+        'smtp_host' => '',
+        'smtp_port' => '587',
+        'smtp_username' => '',
+        'smtp_password' => '',
+        'smtp_enkripsi' => 'tls',
+        'smtp_pengirim_alamat' => '',
+        'smtp_pengirim_nama' => '',
+
+        // Backup database otomatis
+        'backup_aktif' => '1',
+        'backup_jadwal' => 'harian',
+        'backup_jumlah_simpan' => '7',
     ],
 
     // Pengelompokan kolom di halaman Pengaturan
@@ -87,6 +101,14 @@ return [
         'tampilan' => [
             'judul' => 'Tema & Warna Aksen',
             'kolom' => ['tema', 'warna_aksen'],
+        ],
+        'email' => [
+            'judul' => 'Email / SMTP',
+            'kolom' => ['smtp_host', 'smtp_port', 'smtp_username', 'smtp_password', 'smtp_enkripsi', 'smtp_pengirim_alamat', 'smtp_pengirim_nama'],
+        ],
+        'backup' => [
+            'judul' => 'Backup Database',
+            'kolom' => ['backup_aktif', 'backup_jadwal', 'backup_jumlah_simpan'],
         ],
     ],
 

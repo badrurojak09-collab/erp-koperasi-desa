@@ -48,6 +48,11 @@
                     <input type="number" id="harga_beli" name="harga_beli" value="{{ old('harga_beli', (float) $produk->harga_beli) }}" min="0" step="100" class="input" required>
                 </div>
                 <div class="field">
+                    <label for="harga_modal">Harga Modal / HPP <span class="opsional">(kosongkan = harga beli)</span></label>
+                    <input type="number" id="harga_modal" name="harga_modal" value="{{ old('harga_modal', (float) ($produk->harga_modal ?: $produk->harga_beli)) }}" min="0" step="100" class="input">
+                    <span class="hint">Dipakai menghitung HPP saat penjualan. Pembelian berikutnya menghitung rata-rata tertimbang otomatis.</span>
+                </div>
+                <div class="field">
                     <label for="harga_jual">Harga Jual</label>
                     <input type="number" id="harga_jual" name="harga_jual" value="{{ old('harga_jual', (float) $produk->harga_jual) }}" min="0" step="100" class="input" required>
                 </div>

@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\Sale;
 use App\Models\StockAdjustment;
+use App\Models\UmkmProduct;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -35,6 +36,7 @@ class BusinessService
 
             $items = [];
             $total = 0.0;
+            $totalHpp = 0.0;
 
             foreach ((array) ($data['items'] ?? []) as $i => $row) {
                 $qty = round((float) ($row['qty'] ?? 0), 2);
@@ -45,15 +47,32 @@ class BusinessService
                 if (! $product || ! $product->aktif || (int) $product->business_unit_id !== (int) $unit->id) {
                     throw ValidationException::withMessages(['items' => 'Baris '.($i + 1).': produk tidak ditemukan atau tidak aktif di unit usaha ini.']);
                 }
-                if ((float) $product->stok < $qty) {
+
+                // Produk hasil salinan UMKM: stok dan harga modal mengikuti data UMKM.
+                $umkm = null;
+                if ($product->umkm_product_id) {
+                    $umkm = UmkmProduct::query()->lockForUpdate()->find($product->umkm_product_id);
+                    if (! $umkm) {
+                        throw ValidationException::withMessages(['items' => 'Baris '.($i + 1).': barang UMKM untuk produk '.$product->nama.' tidak ditemukan.']);
+                    }
+                    $stokTersedia = (float) $umkm->stok;
+                    $hargaModal = (float) $umkm->harga_modal_rata > 0 ? (float) $umkm->harga_modal_rata : $product->hargaModalPakai();
+                } else {
+                    $stokTersedia = (float) $product->stok;
+                    $hargaModal = $product->hargaModalPakai();
+                }
+
+                if ($stokTersedia < $qty) {
                     throw ValidationException::withMessages([
-                        'items' => 'Stok '.$product->nama.' tidak cukup. Sisa stok '.angka($product->stok, 2).' '.$product->satuan.', diminta '.angka($qty, 2).' '.$product->satuan.'.',
+                        'items' => 'Stok '.$product->nama.' tidak cukup. Sisa stok '.angka($stokTersedia, 2).' '.$product->satuan.', diminta '.angka($qty, 2).' '.$product->satuan.'.',
                     ]);
                 }
 
                 $harga = round((float) $product->harga_jual, 2);
                 $subtotal = round($qty * $harga, 2);
                 $total += $subtotal;
+                $hargaModal = round($hargaModal, 2);
+                $totalHpp += round($qty * $hargaModal, 2);
 
                 $items[] = [
                     'product_id' => $product->id,
@@ -61,7 +80,9 @@ class BusinessService
                     'satuan' => $product->satuan,
                     'qty' => $qty,
                     'harga' => $harga,
+                    'harga_modal' => $hargaModal,
                     'subtotal' => $subtotal,
+                    'umkm_product_id' => $umkm?->id,
                 ];
             }
 
@@ -81,6 +102,7 @@ class BusinessService
                 'tanggal' => $data['tanggal'],
                 'nama_pembeli' => blank($data['nama_pembeli'] ?? null) ? null : trim((string) $data['nama_pembeli']),
                 'total' => $total,
+                'total_hpp' => round($totalHpp, 2),
                 'bayar' => $bayar,
                 'kembalian' => round($bayar - $total, 2),
                 'status' => 'sah',
@@ -89,8 +111,11 @@ class BusinessService
             ]);
 
             foreach ($items as $item) {
-                $sale->items()->create($item);
+                $sale->items()->create(collect($item)->except('umkm_product_id')->all());
                 Product::query()->whereKey($item['product_id'])->decrement('stok', $item['qty']);
+                if (! empty($item['umkm_product_id'])) {
+                    UmkmProduct::query()->whereKey($item['umkm_product_id'])->decrement('stok', $item['qty']);
+                }
             }
 
             $sale = $sale->fresh(['items', 'unit']);
@@ -111,6 +136,10 @@ class BusinessService
             foreach ($sale->items as $item) {
                 if ($item->product_id) {
                     Product::query()->whereKey($item->product_id)->increment('stok', $item->qty);
+                    $produk = Product::query()->find($item->product_id);
+                    if ($produk?->umkm_product_id) {
+                        UmkmProduct::query()->whereKey($produk->umkm_product_id)->increment('stok', $item->qty);
+                    }
                 }
             }
 
@@ -153,6 +182,9 @@ class BusinessService
                 if (! $product || (int) $product->business_unit_id !== (int) $unit->id) {
                     throw ValidationException::withMessages(['items' => 'Baris '.($i + 1).': produk tidak ditemukan di unit usaha ini.']);
                 }
+                if ($product->umkm_product_id) {
+                    throw ValidationException::withMessages(['items' => 'Baris '.($i + 1).': produk '.$product->nama.' adalah salinan barang UMKM. Stok dan harga modalnya mengikuti modul UMKM, tidak dapat dibeli lewat Unit Usaha.']);
+                }
                 $subtotal = round($qty * $harga, 2);
                 $total += $subtotal;
                 $items[] = [
@@ -181,16 +213,76 @@ class BusinessService
 
             foreach ($items as $item) {
                 $purchase->items()->create($item);
-                Product::query()->whereKey($item['product_id'])->update([
-                    'harga_beli' => $item['harga'],
-                ]);
-                Product::query()->whereKey($item['product_id'])->increment('stok', $item['qty']);
+                $product = Product::query()->lockForUpdate()->find($item['product_id']);
+                if ($product) {
+                    $stokLama = (float) $product->stok;
+                    $modalLama = $product->hargaModalPakai();
+                    $stokBaru = round($stokLama + $item['qty'], 2);
+                    $modalBaru = $stokBaru > 0
+                        ? round((($stokLama * $modalLama) + ($item['qty'] * $item['harga'])) / $stokBaru, 2)
+                        : $item['harga'];
+                    $product->update([
+                        'harga_beli' => $item['harga'],
+                        'harga_modal' => $modalBaru,
+                        'stok' => $stokBaru,
+                    ]);
+                }
             }
 
             $purchase = $purchase->fresh(['items', 'unit']);
             $this->akuntansi->dariPembelian($purchase);
 
             return $purchase;
+        });
+    }
+
+    /**
+     * Salin satu barang UMKM menjadi produk Unit Usaha (satu arah: UMKM menjadi sumber stok).
+     */
+    public function jadikanProdukDariUmkm(UmkmProduct $umkmProduct, int $unitId): Product
+    {
+        return DB::transaction(function () use ($umkmProduct, $unitId) {
+            $unit = BusinessUnit::query()->find($unitId);
+            if (! $unit || ! $unit->aktif) {
+                throw ValidationException::withMessages(['business_unit_id' => 'Pilih unit usaha yang aktif.']);
+            }
+
+            $umkmProduct = UmkmProduct::query()->lockForUpdate()->find($umkmProduct->id);
+            if (! $umkmProduct) {
+                throw ValidationException::withMessages(['product' => 'Barang UMKM tidak ditemukan.']);
+            }
+
+            $ada = Product::query()->where('umkm_product_id', $umkmProduct->id)->first();
+            if ($ada) {
+                throw ValidationException::withMessages(['product' => 'Barang '.$umkmProduct->nama.' sudah menjadi produk Unit Usaha dengan kode '.$ada->kode]);
+            }
+
+            $kode = 'UMKM-'.str_pad((string) $umkmProduct->id, 4, '0', STR_PAD_LEFT);
+            $dasar = $kode;
+            $urutan = 2;
+            while (Product::query()->where('kode', $kode)->exists()) {
+                $kode = $dasar.'-'.$urutan++;
+            }
+
+            $modal = (float) $umkmProduct->harga_modal_rata;
+            if ($modal <= 0) {
+                $modal = (float) $umkmProduct->harga_modal_terakhir;
+            }
+            $jual = (float) $umkmProduct->harga_jual;
+
+            return Product::create([
+                'business_unit_id' => $unit->id,
+                'umkm_product_id' => $umkmProduct->id,
+                'kode' => $kode,
+                'nama' => $umkmProduct->nama,
+                'satuan' => $umkmProduct->satuan ?: 'pcs',
+                'harga_beli' => $modal,
+                'harga_modal' => $modal,
+                'harga_jual' => $jual > 0 ? $jual : $modal,
+                'stok' => (float) $umkmProduct->stok,
+                'stok_minimum' => 0,
+                'aktif' => true,
+            ]);
         });
     }
 
@@ -239,6 +331,9 @@ class BusinessService
             $product = Product::query()->lockForUpdate()->find($data['product_id'] ?? null);
             if (! $product || (int) $product->business_unit_id !== (int) ($data['business_unit_id'] ?? 0)) {
                 throw ValidationException::withMessages(['product_id' => 'Produk tidak ditemukan di unit usaha ini.']);
+            }
+            if ($product->umkm_product_id) {
+                throw ValidationException::withMessages(['product_id' => 'Produk '.$product->nama.' adalah salinan barang UMKM. Sesuaikan stok lewat Stok Opname di modul UMKM.']);
             }
             $qty = round((float) ($data['qty'] ?? 0), 2);
             if ($qty <= 0) {

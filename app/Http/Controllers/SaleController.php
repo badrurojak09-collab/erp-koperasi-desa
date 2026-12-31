@@ -45,6 +45,20 @@ class SaleController extends Controller
                 ->when($dari !== '', fn ($q) => $q->whereDate('tanggal', '>=', $dari))
                 ->when($sampai !== '', fn ($q) => $q->whereDate('tanggal', '<=', $sampai))
                 ->sum('total'),
+            'totalHpp' => (float) Sale::where('status', 'sah')
+                ->when($unitId > 0, fn ($q) => $q->where('business_unit_id', $unitId))
+                ->when($dari !== '', fn ($q) => $q->whereDate('tanggal', '>=', $dari))
+                ->when($sampai !== '', fn ($q) => $q->whereDate('tanggal', '<=', $sampai))
+                ->sum('total_hpp'),
+            'labaKotor' => round((float) Sale::where('status', 'sah')
+                ->when($unitId > 0, fn ($q) => $q->where('business_unit_id', $unitId))
+                ->when($dari !== '', fn ($q) => $q->whereDate('tanggal', '>=', $dari))
+                ->when($sampai !== '', fn ($q) => $q->whereDate('tanggal', '<=', $sampai))
+                ->sum('total') - (float) Sale::where('status', 'sah')
+                ->when($unitId > 0, fn ($q) => $q->where('business_unit_id', $unitId))
+                ->when($dari !== '', fn ($q) => $q->whereDate('tanggal', '>=', $dari))
+                ->when($sampai !== '', fn ($q) => $q->whereDate('tanggal', '<=', $sampai))
+                ->sum('total_hpp'), 2),
         ]);
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Product;
 use App\Models\UmkmGoodsReceipt;
 use App\Models\UmkmPartner;
 use App\Models\UmkmPayment;
@@ -145,6 +146,7 @@ class UmkmService
                 }
 
                 $receipt->items()->create(array_merge($item, ['product_id' => $product->id]));
+                $this->sinkronKeProdukUnit($product->fresh());
             }
 
             $receipt = $receipt->fresh(['items', 'umkm']);
@@ -231,8 +233,25 @@ class UmkmService
             ]);
 
             $product->update(['stok' => $fisik]);
+            $this->sinkronKeProdukUnit($product->fresh());
 
             return $opname->fresh('product');
         });
+    }
+
+    /**
+     * Sinkronkan stok dan harga barang UMKM ke produk Unit Usaha hasil salinan (satu arah).
+     */
+    public function sinkronKeProdukUnit(UmkmProduct $product): void
+    {
+        $modal = (float) $product->harga_modal_rata;
+        Product::query()
+            ->where('umkm_product_id', $product->id)
+            ->update([
+                'stok' => $product->stok,
+                'harga_beli' => $modal > 0 ? $modal : $product->harga_modal_terakhir,
+                'harga_modal' => $modal,
+                'harga_jual' => $product->harga_jual,
+            ]);
     }
 }

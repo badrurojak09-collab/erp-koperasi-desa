@@ -7,12 +7,113 @@ use Illuminate\Database\Eloquent\Model;
 
 class ActivityLogger
 {
-    public static function catat(string $aksi, string $deskripsi, ?Model $subjek = null, ?int $userId = null): ActivityLog
+    /**
+     * Label modul log aktivitas.
+     *
+     * @return array<string, string>
+     */
+    public static function daftarModul(): array
+    {
+        return [
+            'auth' => 'Akun & Masuk',
+            'anggota' => 'Keanggotaan',
+            'simpanan' => 'Simpanan',
+            'pinjaman' => 'Pinjaman',
+            'unit_usaha' => 'Unit Usaha',
+            'umkm' => 'UMKM',
+            'aset' => 'Manajemen Aset',
+            'akuntansi' => 'Kas & Akuntansi',
+            'pengaturan' => 'Pengaturan',
+            'pengguna' => 'Pengguna',
+            'backup' => 'Backup Database',
+            'laporan' => 'Laporan & RAT',
+            'log' => 'Log Aktivitas',
+            'umum' => 'Umum',
+        ];
+    }
+
+    /**
+     * Tentukan modul dari kode aksi.
+     */
+    public static function modulUntuk(string $aksi): string
+    {
+        $peta = [
+            'login' => 'auth', 'logout' => 'auth', 'ganti_sandi' => 'auth', 'reset_sandi' => 'auth',
+            'tambah_anggota' => 'anggota', 'ubah_anggota' => 'anggota', 'hapus_anggota' => 'anggota',
+            'impor_anggota' => 'anggota', 'ekspor_anggota' => 'anggota',
+            'ubah_pengaturan' => 'pengaturan', 'ubah_pengaturan_backup' => 'pengaturan',
+            'ubah_email' => 'pengaturan', 'tes_email' => 'pengaturan',
+            'tambah_pengguna' => 'pengguna', 'ubah_pengguna' => 'pengguna', 'hapus_pengguna' => 'pengguna',
+            'reset_sandi_pengguna' => 'pengguna',
+            'backup' => 'backup', 'hapus_backup' => 'backup',
+            'ekspor_log' => 'log',
+            'siapkan_rat' => 'laporan',
+            'perjalanan_kendaraan' => 'aset', 'selesai_perjalanan' => 'aset',
+            'tambah_kategori_aset' => 'aset', 'ubah_kategori_aset' => 'aset',
+            'tambah_aset' => 'aset', 'ubah_aset' => 'aset',
+            'tambah_unit_usaha' => 'unit_usaha', 'ubah_unit_usaha' => 'unit_usaha',
+            'tambah_produk' => 'unit_usaha', 'ubah_produk' => 'unit_usaha',
+            'penjualan_unit_usaha' => 'unit_usaha', 'void_penjualan' => 'unit_usaha',
+            'pembelian_unit_usaha' => 'unit_usaha', 'penyesuaian_stok' => 'unit_usaha',
+            'setoran_unit_usaha' => 'unit_usaha',
+        ];
+
+        if (isset($peta[$aksi])) {
+            return $peta[$aksi];
+        }
+
+        $aturan = [
+            'backup' => 'backup',
+            'log' => 'log',
+            'email' => 'pengaturan',
+            'pengaturan' => 'pengaturan',
+            'pengguna' => 'pengguna',
+            'anggota' => 'anggota',
+            'umkm' => 'umkm',
+            'perjalanan' => 'aset',
+            'aset' => 'aset',
+            'penyusutan' => 'aset',
+            'mutasi' => 'aset',
+            'disposal' => 'aset',
+            'perbaikan' => 'aset',
+            'pindah' => 'aset',
+            'kategori' => 'aset',
+            'simpanan' => 'simpanan',
+            'sandi' => 'auth',
+            'login' => 'auth',
+            'pinjaman' => 'pinjaman',
+            'angsuran' => 'pinjaman',
+            'unit' => 'unit_usaha',
+            'produk' => 'unit_usaha',
+            'penjualan' => 'unit_usaha',
+            'pembelian' => 'unit_usaha',
+            'stok' => 'unit_usaha',
+            'setoran' => 'unit_usaha',
+            'jurnal' => 'akuntansi',
+            'kas' => 'akuntansi',
+            'tutup_buku' => 'akuntansi',
+            'saldo_awal' => 'akuntansi',
+            'akun' => 'akuntansi',
+            'shu' => 'akuntansi',
+            'rat' => 'laporan',
+        ];
+
+        foreach ($aturan as $kata => $modul) {
+            if (str_contains($aksi, $kata)) {
+                return $modul;
+            }
+        }
+
+        return 'umum';
+    }
+
+    public static function catat(string $aksi, string $deskripsi, ?Model $subjek = null, ?int $userId = null, ?string $modul = null): ActivityLog
     {
         return ActivityLog::create([
             'user_id' => $userId ?? auth()->id(),
             'aksi' => $aksi,
-            'deskripsi' => $deskripsi,
+            'modul' => $modul ?? static::modulUntuk($aksi),
+            'deskripsi' => mb_substr($deskripsi, 0, 255),
             'subject_type' => $subjek ? $subjek->getMorphClass() : null,
             'subject_id' => $subjek?->getKey(),
         ]);

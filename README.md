@@ -2,7 +2,7 @@
 
 Aplikasi web untuk **Koperasi Desa/Kelurahan** dan unit simpan pinjamnya. Dibangun dengan Laravel 13, PHP 8.3+ (siap untuk PHP 8.5 dan MySQL di cPanel), tampilan Blade + CSS murni (tanpa CDN, tanpa framework CSS berat), responsif untuk HP dan desktop, serta seluruh antarmuka berbahasa Indonesia.
 
-Ini adalah **potongan pertama sampai kelima**: fondasi aplikasi (login, peran, pengaturan, master anggota, impor/ekspor, dasbor), **modul Simpanan**, **modul Pinjaman**, **Kas & Akuntansi + SHU**, **Unit Usaha**, **Laporan & RAT**, **Manajemen Aset**, **Modul UMKM**, serta **Riwayat Perjalanan Kendaraan dan Surat Jalan** di Manajemen Aset. Semua menu modul sudah punya halaman nyata (tidak ada placeholder).
+Ini adalah **potongan pertama sampai keenam**: fondasi aplikasi (login, peran, pengaturan, master anggota, impor/ekspor, dasbor), **modul Simpanan**, **modul Pinjaman**, **Kas & Akuntansi + SHU**, **Unit Usaha**, **Laporan & RAT**, **Manajemen Aset**, **Modul UMKM**, **Riwayat Perjalanan Kendaraan dan Surat Jalan**, serta **penyelesaian modul**: HPP otomatis penjualan, jurnal biaya perjalanan, integrasi stok UMKM ke Unit Usaha, backup database otomatis, log aktivitas lengkap, dan reset kata sandi lewat email/SMTP. Semua menu modul sudah punya halaman nyata (tidak ada placeholder).
 
 ## Fitur Potongan 1
 
@@ -14,7 +14,7 @@ Ini adalah **potongan pertama sampai kelima**: fondasi aplikasi (login, peran, p
 - **Dasbor**: jumlah anggota (aktif dan baru bulan ini), total simpanan, pinjaman berjalan beserta sisa pokok, total pinjaman disalurkan, grafik batang 6 bulan terakhir (SVG/CSS murni, tanpa library chart), aktivitas terbaru, anggota terbaru, dan ringkasan periode aktif.
 - **Seeder demo bebas Faker**: data koperasi desa yang wajar (6 pengguna untuk setiap peran, 48 anggota, simpanan pokok/wajib/sukarela/penarikan, pinjaman, aktivitas, pengaturan). Package `fakerphp/faker` tidak ada di `composer.json`.
 - **Menu modul siap isi**: pada potongan 1 menu modul berikutnya masih berupa placeholder; sejak potongan 4 semuanya sudah menjadi halaman nyata.
-- **Pengujian**: 136 test fitur (auth, akses peran, CRUD & nomor anggota, pengaturan, impor/ekspor, manajemen pengguna, dasbor, seeder, Simpanan, Pinjaman, Kas & Akuntansi + SHU, Unit Usaha, Laporan & RAT, Manajemen Aset, UMKM, dan Riwayat Perjalanan Kendaraan).
+- **Pengujian**: 151 test fitur (auth, akses peran, CRUD & nomor anggota, pengaturan, impor/ekspor, manajemen pengguna, dasbor, seeder, Simpanan, Pinjaman, Kas & Akuntansi + SHU, Unit Usaha, Laporan & RAT, Manajemen Aset, UMKM, Riwayat Perjalanan Kendaraan, HPP penjualan, integrasi UMKM, backup, log aktivitas, dan reset kata sandi).
 
 ## Fitur Potongan 2: Modul Simpanan
 
@@ -42,7 +42,7 @@ Ini adalah **potongan pertama sampai kelima**: fondasi aplikasi (login, peran, p
 
 ## Fitur Potongan 4: Kas & Akuntansi, SHU, Unit Usaha, Laporan & RAT, Manajemen Aset
 
-- **Bagan akun (COA)**: 30 akun standar koperasi (aset, kewajiban, ekuitas, pendapatan, beban) yang dapat ditambah dan diubah (kode, nama, jenis, saldo normal, tanda akun kas/bank, status aktif). Akun yang sudah dipakai jurnal tidak dapat dihapus.
+- **Bagan akun (COA)**: 31 akun standar koperasi (aset, kewajiban, ekuitas, pendapatan, beban, termasuk akun **Harga Pokok Penjualan** `5-1201`) yang dapat ditambah dan diubah (kode, nama, jenis, saldo normal, tanda akun kas/bank, status aktif). Akun yang sudah dipakai jurnal tidak dapat dihapus.
 - **Jurnal otomatis**: setiap setoran/penarikan simpanan (pokok, wajib, sukarela), pencairan pinjaman, pembayaran angsuran (pokok, bunga, denda), penjualan & pembelian unit usaha, setoran kas unit usaha, perolehan/penyusutan/perbaikan/disposal aset, serta koreksi/pembatalan transaksi membuat jurnal seimbang dengan nomor `JRN-2026-000001` (urut per tahun). Bila akun standar belum ada (misalnya test lama tanpa seeder), jurnal otomatis dilewati tanpa menggagalkan transaksi.
 - **Jurnal umum manual**: multi-baris oleh bendahara/super_admin, wajib debit = kredit, tercatat di log aktivitas. Jurnal tidak dihapus; koreksi memakai **jurnal balik** (debit/kredit ditukar, tertaut ke jurnal asal, alasan wajib).
 - **Buku kas harian**: filter akun kas/bank, rentang tanggal, pencarian, saldo awal & berjalan, total masuk/keluar, input kas masuk/keluar oleh kasir/bendahara, cetak berkop.
@@ -78,13 +78,23 @@ Ini adalah **potongan pertama sampai kelima**: fondasi aplikasi (login, peran, p
 - **Hak akses**: bendahara dan super_admin kelola semua; kasir dan pengurus boleh mencatat dan melengkapi perjalanan; ketua dan pengawas melihat riwayat dan mencetak surat jalan. Semua rute dilindungi middleware izin (`assets.trips.view`, `assets.trips.manage`).
 - **Seeder demo**: 4 perjalanan untuk sepeda motor operasional (3 selesai, 1 masih di jalan).
 
+## Fitur Potongan 6: Penyelesaian Modul
+
+- **HPP otomatis per penjualan Unit Usaha**: setiap produk punya **harga modal** rata-rata tertimbang (diperbarui otomatis saat pembelian barang; produk lama memakai harga beli sebagai cadangan). Penjualan mencatat harga modal dan HPP per item, total HPP di data penjualan, serta **laba kotor** (total − HPP) yang tampil di detail penjualan, daftar penjualan, laporan penjualan, dan dasbor. Jurnal penjualan memakai dua pasang baris seimbang: **Kas/Bank vs Pendapatan Unit Usaha** dan **Harga Pokok Penjualan vs Persediaan** (sumber `hpp_penjualan`). Void penjualan membalik kedua jurnal sekaligus dan mengembalikan stok.
+- **Jurnal otomatis biaya perjalanan kendaraan**: saat perjalanan diselesaikan dan biaya > Rp 0, dibuat jurnal **Beban Transport/Perjalanan vs Kas** (sumber `perjalanan`, referensi surat jalan). Jurnal tidak dibuat dua kali bila perjalanan dilengkapi ulang, dan biaya Rp 0 tidak dijurnal. Total biaya perjalanan tampil di riwayat perjalanan dan laporan aset. Bila akun beban transport belum ada, akun dibuat otomatis dari bagan standar.
+- **Integrasi stok UMKM ke Unit Usaha (satu arah)**: dari daftar barang UMKM, tombol **Jadikan Produk Unit Usaha** menyalin nama, satuan, harga modal, harga jual, dan stok menjadi produk Unit Usaha yang tertaut ke barang UMKM. Perubahan stok UMKM (barang masuk, stok opname) dan harga jual disinkronkan otomatis ke produk Unit Usaha. Penjualan produk salinan memotong stok barang UMKM dan memakai **harga modal rata-rata UMKM** sebagai HPP; void mengembalikan stok keduanya. Pembelian dan penyesuaian stok produk salinan ditolak karena stok dikelola di menu UMKM.
+- **Backup database otomatis**: tab **Pengaturan → Backup** (aktif/nonaktif, jadwal harian/mingguan, jumlah file yang disimpan) dan tombol **Backup Sekarang** yang menghasilkan file `.sql` di `storage/app/backups` tanpa package baru (dump via PDO untuk SQLite dan MySQL). Daftar backup dapat diunduh dan dihapus oleh super_admin. Command `php artisan backup:jalankan` dijadwalkan harian pukul 02.00 lewat scheduler Laravel, menghormati jadwal mingguan dan retensi, serta tercatat di log aktivitas. Panduan cron cPanel ada di bagian *Pasang di cPanel*.
+- **Log aktivitas lengkap**: menu **Log Aktivitas** (khusus super_admin) menampilkan siapa, kapan, aksi, modul, dan ringkasan setiap aktivitas penting (auth, pengguna, pengaturan, anggota, simpanan, pinjaman, kas & akuntansi, unit usaha, aset, UMKM, backup, log). Tersedia filter tanggal (dari–sampai), pengguna, modul, dan pencarian, serta **ekspor CSV** sesuai filter yang juga ikut tercatat di log.
+- **Lupa dan reset kata sandi lewat email/SMTP**: halaman login punya tautan **Lupa kata sandi?**; permintaan reset mengirim email berbahasa Indonesia sesuai desain aplikasi bila **Pengaturan → Email/SMTP** sudah diatur, dan menampilkan pesan jelas bila SMTP belum diatur. Tab Email/SMTP (khusus super_admin) berisi host, port, username, kata sandi, enkripsi, alamat & nama pengirim, serta tombol **Kirim Email Uji Coba**. Super_admin juga dapat melakukan **reset kata sandi manual** dari menu Pengguna (sandi ditentukan atau dibuat acak). Semua memakai fitur bawaan Laravel tanpa package tambahan.
+- **Seeder, pengujian, dan dokumentasi**: seeder demo menambah 2 barang UMKM yang dijadikan produk Unit Usaha, stok tersinkron, dan 2 penjualan ber-HPP; 3 perjalanan selesai berbiaya sudah berjurnal. Test fitur baru mencakup HPP & void, jurnal perjalanan tidak dobel, integrasi stok UMKM, backup & retensi, log aktivitas & filter/ekspor, serta lupa sandi (`Mail::fake`) dan reset manual.
+
 ## Peran dan hak akses
 
 Diatur di `config/akses.php` dan dipakai oleh middleware `permission:`, Gate (`@can`), serta menu sidebar.
 
 | Peran | Ringkasan hak akses |
 | --- | --- |
-| Super Admin | Semua izin, termasuk manajemen pengguna, hapus anggota, dan pengaturan. |
+| Super Admin | Semua izin, termasuk manajemen pengguna, hapus anggota, pengaturan, **pengaturan Email/SMTP**, **backup database**, dan **log aktivitas**. |
 | Ketua | Lihat dasbor, anggota, simpanan, pinjaman, kas, unit usaha, laporan, pengguna, pengaturan; ubah pengaturan; **setujui/tolak koreksi & pembatalan simpanan**; **setujui/tolak pengajuan pinjaman**; lihat & cetak laporan UMKM serta riwayat perjalanan kendaraan/surat jalan. |
 | Bendahara | Kelola simpanan (catat, wajib massal), **ajukan koreksi/pembatalan simpanan**, **periksa pengajuan pinjaman**, **ajukan & catat pembayaran pinjaman**, **batalkan/koreksi pembayaran pinjaman**, kas & akuntansi, **kelola UMKM, barang masuk, dan pembayaran pemasok UMKM**, **kelola aset dan semua perjalanan kendaraan**, pengaturan; lihat anggota dan laporan. |
 | Kasir | Tambah/ubah/impor/ekspor anggota, kelola simpanan (catat & wajib massal), **ajukan pinjaman dan catat pembayaran angsuran**, lihat kas & akuntansi, input kas masuk/keluar, kelola unit usaha (penjualan, pembelian, stok, setoran), lihat dan tambah barang masuk UMKM, catat dan lengkapi perjalanan kendaraan, lihat laporan & RAT. Tidak bisa jurnal manual, bagan akun, tutup buku, finalisasi SHU, void penjualan, mengelola master UMKM/pembayaran pemasok, atau mengelola aset. |
@@ -113,7 +123,8 @@ Semua akun memakai kata sandi: `Koperasi123!`
 - **Tanpa Filament, Redis, Octane, Docker, atau Tailwind**.
 - **Siap cPanel**: folder `vendor/` hasil `composer install --no-dev` dan `public/build` disertakan di repo, jadi di server tidak perlu menjalankan Composer maupun Node. Untuk pengembangan lokal, jalankan `composer install` untuk memasang kembali paket dev (PHPUnit, Pint).
 - **Unggahan** (logo, kop surat, QRIS, foto anggota) disimpan di `public/uploads/` sehingga tidak memerlukan `php artisan storage:link`.
-- **Tabel**: `users`, `settings`, `members`, `savings_transactions`, `savings_corrections`, `loans`, `loan_installments`, `loan_payments`, `activity_logs` (migrasi di `database/migrations`). Kolom/tabel modul simpanan ditambahkan lewat migrasi baru `2026_12_30_000001_add_savings_module.php` dan modul pinjaman lewat `2026_12_31_000001_add_loans_module.php`; migrasi lama tidak diubah.
+- **Tabel**: `users`, `settings`, `members`, `savings_transactions`, `savings_corrections`, `loans`, `loan_installments`, `loan_payments`, `activity_logs` (migrasi di `database/migrations`). Kolom/tabel modul simpanan ditambahkan lewat migrasi baru `2026_12_30_000001_add_savings_module.php`, modul pinjaman lewat `2026_12_31_000001_add_loans_module.php`, dan penyelesaian potongan 6 lewat `2027_01_06_000001_add_penyelesaian_modules.php` (kolom `harga_modal`, `umkm_product_id`, `sale_items.harga_modal`, `sales.total_hpp`, `activity_logs.modul`); migrasi lama tidak diubah.
+- **Potongan 6**: `App\Services\AccountingService` (akun HPP `5-1201`, jurnal HPP, jurnal perjalanan, pembalikan penjualan), `App\Services\BusinessService` & `App\Services\UmkmService` (HPP rata-rata, integrasi stok UMKM), `App\Support\BackupService` & command `backup:jalankan`, `App\Support\EmailKoperasi` & `App\Mail\ResetPasswordKoperasi`/`EmailUji`, `App\Support\ActivityLogger` (modul otomatis), serta controller `SettingEmailController`, `BackupController`, `ActivityLogController`, dan `Auth\ForgotPasswordController`.
 - **Modul simpanan**: `App\Services\SavingsService` (aturan bisnis simpanan, koreksi, wajib massal), `App\Services\SavingsNumberGenerator` (nomor `SIM-TAHUN-URUT`), `SavingsController` & `SavingsCorrectionController`.
 - **Modul pinjaman**: `App\Services\LoanService` (simulasi, pengajuan, persetujuan berjenjang, jadwal flat/efektif, denda, pelunasan dipercepat, pembatalan pembayaran), `App\Services\LoanNumberGenerator` (nomor `PIN-TAHUN-URUT` dan `BYR-TAHUN-URUT`), `LoanController` & `LoanPaymentController`, model `Loan`, `LoanInstallment`, `LoanPayment`.
 - **Hak akses**: `config/akses.php` (peran, izin, menu modul). **Nilai default pengaturan, tema, dan aksen**: `config/koperasi.php`.
@@ -179,6 +190,20 @@ Repo sudah berisi `vendor/` (tanpa paket dev) dan `public/build`, sehingga tidak
 7. Pastikan folder `storage/` dan `bootstrap/cache/` dapat ditulis oleh PHP (umumnya 755–775). Folder `public/uploads/` harus dapat ditulis untuk unggahan logo/foto/QRIS.
 8. Buka domain, masuk dengan akun super admin, lalu lengkapi **Pengaturan** dan ganti kata sandi.
 
+### Backup otomatis dan cron cPanel
+
+Backup dapat dibuat manual dari **Pengaturan → Backup → Backup Sekarang**, atau otomatis lewat scheduler Laravel. Di cPanel, buka **Cron Jobs** lalu tambahkan satu baris cron (ganti `NAMA` dan path PHP sesuai akun cPanel):
+
+```bash
+* * * * * /usr/local/bin/php /home/NAMA/erp-koperasi-desa/artisan schedule:run >> /dev/null 2>&1
+```
+
+Bila path PHP berbeda, cek dengan `which php` di Terminal cPanel (umumnya `/usr/local/bin/php` atau `/opt/cpanel/ea-php85/root/usr/bin/php`). Scheduler menjalankan `backup:jalankan` setiap hari pukul 02.00; command menghormati pilihan **harian/mingguan**, status aktif, dan jumlah file yang disimpan di **Pengaturan → Backup**. File backup berada di `storage/app/backups/` (pastikan folder dapat ditulis PHP) dan dapat diunduh lewat halaman Backup. Untuk menjalankan backup sekali tanpa menunggu jadwal: `php artisan backup:jalankan --paksa`.
+
+### Email/SMTP dan reset kata sandi
+
+Setelah pengaturan SMTP diisi di **Pengaturan → Email/SMTP**, gunakan tombol **Kirim Email Uji Coba** untuk memastikan koneksi email berjalan. Tanpa pengaturan SMTP, tautan **Lupa kata sandi?** tetap ada tetapi menampilkan pesan bahwa email belum diatur; super_admin tetap dapat mereset kata sandi pengguna secara manual lewat menu **Pengguna**.
+
 Jika ingin memperbarui kode: `git pull` (atau unggah ulang), lalu `php artisan config:cache && php artisan route:cache && php artisan view:cache`. Tidak ada aset CDN yang perlu diatur.
 
 ## Impor dan ekspor anggota
@@ -193,7 +218,7 @@ Jika ingin memperbarui kode: `git pull` (atau unggah ulang), lalu `php artisan c
 
 Semua modul yang direncanakan (Simpanan, Pinjaman, Kas & Akuntansi + SHU, Unit Usaha, Laporan & RAT, Manajemen Aset, UMKM, dan Riwayat Perjalanan Kendaraan) sudah tersedia dan tidak ada halaman placeholder.
 
-Fitur pendukung yang belum dibuat: ekspor PDF selain lewat cetak browser, penutupan simpanan anggota keluar, pencairan pinjaman bertahap, pengalihan agunan, HPP persediaan otomatis per penjualan, jurnal otomatis untuk biaya perjalanan kendaraan, integrasi stok/penjualan barang UMKM ke Unit Usaha, notifikasi WhatsApp, backup otomatis, log audit lengkap, dan reset kata sandi lewat email.
+Fitur pendukung yang belum dibuat: ekspor PDF selain lewat cetak browser, penutupan simpanan anggota keluar, pencairan pinjaman bertahap, pengalihan agunan, dan notifikasi WhatsApp.
 
 ## Lisensi
 

@@ -57,6 +57,7 @@
                     <input type="checkbox" name="remember" value="1" {{ old('remember') ? 'checked' : '' }}>
                     Ingat saya
                 </label>
+                <a href="{{ route('password.request') }}" style="font-size: 13px; font-weight: 600;">Lupa kata sandi?</a>
             </div>
 
             <button type="submit" class="btn btn--primary btn--block">

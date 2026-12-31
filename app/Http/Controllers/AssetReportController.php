@@ -6,6 +6,7 @@ use App\Models\Asset;
 use App\Models\AssetCategory;
 use App\Models\AssetDepreciation;
 use App\Models\AssetMutation;
+use App\Models\AssetTrip;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -71,6 +72,9 @@ class AssetReportController extends Controller
             'totalNilaiBuku' => round($totalHarga - $totalAkumulasi, 2),
             'penyusutanTerakhir' => AssetDepreciation::query()->whereDate('tanggal', '<=', $sampai)->selectRaw('periode, COALESCE(SUM(beban), 0) AS total')->groupBy('periode')->orderByDesc('periode')->limit(6)->get(),
             'mutasiTerakhir' => AssetMutation::query()->with('asset')->whereDate('tanggal', '<=', $sampai)->orderByDesc('tanggal')->limit(10)->get(),
+            'totalPerjalanan' => AssetTrip::query()->whereDate('tanggal_keluar', '<=', $sampai)->count(),
+            'totalJarakPerjalanan' => round((float) AssetTrip::query()->whereDate('tanggal_keluar', '<=', $sampai)->sum('jarak_tempuh'), 2),
+            'totalBiayaPerjalanan' => round((float) AssetTrip::query()->whereDate('tanggal_keluar', '<=', $sampai)->sum('biaya'), 2),
         ];
     }
 }

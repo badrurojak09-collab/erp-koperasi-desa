@@ -6,6 +6,7 @@ use App\Models\Account;
 use App\Models\Asset;
 use App\Models\AssetDepreciation;
 use App\Models\AssetMutation;
+use App\Models\AssetTrip;
 use App\Models\CashDeposit;
 use App\Models\Journal;
 use App\Models\JournalLine;
@@ -92,6 +93,8 @@ class AccountingService
 
     public const BEBAN_PERBAIKAN = '5-1109';
 
+    public const HPP = '5-1201';
+
     /** @var array<string, Account|null> */
     protected array $cacheAkun = [];
 
@@ -134,6 +137,7 @@ class AccountingService
             ['kode' => self::BEBAN_PENYUSUTAN, 'nama' => 'Beban Penyusutan Aset Tetap', 'jenis' => 'beban', 'saldo_normal' => 'debit'],
             ['kode' => self::BEBAN_BUNGA, 'nama' => 'Beban Bunga Pinjaman', 'jenis' => 'beban', 'saldo_normal' => 'debit'],
             ['kode' => self::BEBAN_PERBAIKAN, 'nama' => 'Beban Perbaikan & Pemeliharaan', 'jenis' => 'beban', 'saldo_normal' => 'debit'],
+            ['kode' => self::HPP, 'nama' => 'Harga Pokok Penjualan (HPP)', 'jenis' => 'beban', 'saldo_normal' => 'debit', 'keterangan' => 'Nilai harga modal barang unit usaha yang terjual'],
             ['kode' => self::BEBAN_LAIN, 'nama' => 'Beban Lain-lain', 'jenis' => 'beban', 'saldo_normal' => 'debit'],
         ];
     }
@@ -150,6 +154,40 @@ class AccountingService
     public function lupakanCache(): void
     {
         $this->cacheAkun = [];
+    }
+
+    /**
+     * Ambil akun dari bagan akun; bila belum ada, buat otomatis dari bagan standar.
+     */
+    public function pastikanAkun(string $kode): ?Account
+    {
+        $akun = $this->akun($kode);
+        if ($akun) {
+            if (Account::query()->whereKey($akun->getKey())->where('kode', $kode)->exists()) {
+                return $akun;
+            }
+            unset($this->cacheAkun[$kode]);
+        }
+
+        $definisi = collect(self::baganAkunStandar())->firstWhere('kode', $kode);
+        if (! $definisi) {
+            return null;
+        }
+
+        $akun = Account::updateOrCreate(
+            ['kode' => $kode],
+            [
+                'nama' => $definisi['nama'],
+                'jenis' => $definisi['jenis'],
+                'saldo_normal' => $definisi['saldo_normal'],
+                'is_kas' => (bool) ($definisi['is_kas'] ?? false),
+                'is_active' => true,
+                'keterangan' => $definisi['keterangan'] ?? null,
+            ],
+        );
+        $this->cacheAkun[$kode] = $akun;
+
+        return $akun;
     }
 
     /**
@@ -1126,6 +1164,11 @@ class AccountingService
 
         $labaBulan = $this->labaRugi($awalBulan, $hari)['laba'] ?? 0.0;
         $labaTahun = $this->labaRugi($awalTahun, $hari)['laba'] ?? 0.0;
+        $biayaPerjalanan = AssetTrip::query()
+            ->where('status', 'selesai')
+            ->whereDate('tanggal_keluar', '>=', $awalTahun)
+            ->whereDate('tanggal_keluar', '<=', $hari)
+            ->sum('biaya');
 
         return [
             'kas' => round($kas, 2),
@@ -1133,6 +1176,7 @@ class AccountingService
             'total_kas_bank' => round($kas + $bank, 2),
             'laba_bulan_ini' => round((float) $labaBulan, 2),
             'shu_berjalan' => round((float) $labaTahun, 2),
+            'biaya_perjalanan' => round((float) $biayaPerjalanan, 2),
         ];
     }
 
@@ -1141,7 +1185,31 @@ class AccountingService
     // ---------------------------------------------------------------------
 
     /**
+     * Ringkasan omzet, HPP, dan laba kotor penjualan unit usaha yang sah.
+     *
+     * @return array{omzet: float, hpp: float, laba_kotor: float, jumlah: int}
+     */
+    public function ringkasanPenjualan(?string $dari = null, ?string $sampai = null): array
+    {
+        $query = Sale::query()
+            ->where('status', 'sah')
+            ->when($dari, fn ($q) => $q->whereDate('tanggal', '>=', $dari))
+            ->when($sampai, fn ($q) => $q->whereDate('tanggal', '<=', $sampai));
+
+        $omzet = round((float) (clone $query)->sum('total'), 2);
+        $hpp = round((float) (clone $query)->sum('total_hpp'), 2);
+
+        return [
+            'omzet' => $omzet,
+            'hpp' => $hpp,
+            'laba_kotor' => round($omzet - $hpp, 2),
+            'jumlah' => (clone $query)->count(),
+        ];
+    }
+
+    /**
      * Jurnal otomatis penjualan unit usaha: Kas bertambah, Pendapatan Unit Usaha bertambah.
+     * Bila ada HPP barang terjual, dibuat jurnal kedua: HPP (debit) vs Persediaan (kredit).
      */
     public function dariPenjualan(Sale $sale): ?Journal
     {
@@ -1155,7 +1223,7 @@ class AccountingService
 
         $sale->loadMissing('unit');
 
-        return $this->jurnalOtomatis(
+        $jurnal = $this->jurnalOtomatis(
             $sale->tanggal->toDateString(), 'unit_usaha', $sale->nomor,
             $sale->getMorphClass(), $sale->id,
             [
@@ -1165,24 +1233,47 @@ class AccountingService
             'Penjualan '.$sale->nomor.' di unit usaha '.($sale->unit?->nama ?? '-'),
             $sale->created_by
         );
+
+        $hpp = round((float) $sale->total_hpp, 2);
+        if ($hpp > 0) {
+            $this->pastikanAkun(self::HPP);
+            $this->pastikanAkun(self::PERSEDIAAN);
+            $this->jurnalOtomatis(
+                $sale->tanggal->toDateString(), 'hpp_penjualan', $sale->nomor,
+                $sale->getMorphClass(), $sale->id,
+                [
+                    ['kode' => self::HPP, 'debit' => $hpp],
+                    ['kode' => self::PERSEDIAAN, 'kredit' => $hpp],
+                ],
+                'Harga pokok penjualan '.$sale->nomor.' di unit usaha '.($sale->unit?->nama ?? '-'),
+                $sale->created_by
+            );
+        }
+
+        return $jurnal;
     }
 
     /**
-     * Jurnal balik untuk penjualan yang di-void.
+     * Jurnal balik untuk penjualan yang di-void (membalik jurnal penjualan dan jurnal HPP).
      */
     public function balikPenjualan(Sale $sale, string $alasan, ?int $userId = null): ?Journal
     {
-        $asal = Journal::query()
+        $daftar = Journal::query()
             ->where('referensi_type', $sale->getMorphClass())
             ->where('referensi_id', $sale->id)
-            ->where('sumber', 'unit_usaha')
-            ->first();
+            ->whereIn('sumber', ['unit_usaha', 'hpp_penjualan'])
+            ->whereNull('jurnal_asal_id')
+            ->whereDoesntHave('jurnalBalik')
+            ->orderBy('id')
+            ->get();
 
-        if (! $asal) {
-            return null;
+        $pertama = null;
+        foreach ($daftar as $asal) {
+            $balik = $this->balikJurnal($asal, 'Void penjualan '.$sale->nomor.': '.$alasan, $userId, null, 'balik', false);
+            $pertama ??= $balik;
         }
 
-        return $this->balikJurnal($asal, 'Void penjualan '.$sale->nomor.': '.$alasan, $userId, null, 'balik', false);
+        return $pertama;
     }
 
     /**
@@ -1406,6 +1497,38 @@ class AccountingService
             ],
             'Pembayaran utang UMKM '.($payment->umkm?->nama_umkm ?? '-').' untuk barang masuk '.($payment->receipt?->nomor ?? '-').' ('.$payment->nomor_kwitansi.')',
             $payment->created_by
+        );
+    }
+
+    /**
+     * Jurnal otomatis biaya perjalanan kendaraan: Beban Transport & Perjalanan (debit),
+     * Kas (kredit). Hanya dibuat sekali per perjalanan dan hanya bila perjalanan selesai
+     * serta biaya lebih dari Rp 0.
+     */
+    public function dariBiayaPerjalanan(AssetTrip $trip): ?Journal
+    {
+        if ($trip->status !== 'selesai') {
+            return null;
+        }
+        $biaya = round((float) $trip->biaya, 2);
+        if ($biaya <= 0) {
+            return null;
+        }
+
+        $this->pastikanAkun(self::BEBAN_TRANSPORT);
+        $this->pastikanAkun(self::KAS);
+
+        $trip->loadMissing('asset');
+
+        return $this->jurnalOtomatis(
+            $trip->tanggal_keluar->toDateString(), 'perjalanan', $trip->nomor,
+            $trip->getMorphClass(), $trip->id,
+            [
+                ['kode' => self::BEBAN_TRANSPORT, 'debit' => $biaya],
+                ['kode' => self::KAS, 'kredit' => $biaya],
+            ],
+            'Biaya perjalanan '.$trip->nomor.' - '.($trip->asset?->nama ?? 'Kendaraan').' tujuan '.$trip->tujuan,
+            $trip->created_by
         );
     }
 

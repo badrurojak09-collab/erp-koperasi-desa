@@ -46,13 +46,15 @@ class DashboardController extends Controller
 
             $simpanan = (float) DB::table('savings_transactions')
                 ->where('status', 'sah')
-                ->whereBetween('tanggal', [$awal->toDateString(), $akhir->toDateString()])
+                ->whereDate('tanggal', '>=', $awal->toDateString())
+                ->whereDate('tanggal', '<=', $akhir->toDateString())
                 ->selectRaw("COALESCE(SUM(CASE WHEN jenis = 'penarikan' THEN -jumlah ELSE jumlah END), 0) AS total")
                 ->value('total');
 
             $pinjaman = (float) Loan::query()
                 ->whereIn('status', ['berjalan', 'lunas'])
-                ->whereBetween('tanggal_akad', [$awal->toDateString(), $akhir->toDateString()])
+                ->whereDate('tanggal_akad', '>=', $awal->toDateString())
+                ->whereDate('tanggal_akad', '<=', $akhir->toDateString())
                 ->sum('pokok');
 
             $nilaiMaks = max($nilaiMaks, $simpanan, $pinjaman);
@@ -73,15 +75,17 @@ class DashboardController extends Controller
 
         $aktivitas = ActivityLog::with('user')->latest()->limit(8)->get();
         $anggotaTerbaru = Member::orderByDesc('tanggal_masuk')->orderByDesc('id')->limit(5)->get();
-        $simpananBulanIni = (float) SavingsTransaction::where('status', 'sah')->whereBetween('tanggal', [
-            now()->startOfMonth()->toDateString(),
-            now()->endOfMonth()->toDateString(),
-        ])->selectRaw("COALESCE(SUM(CASE WHEN jenis = 'penarikan' THEN -jumlah ELSE jumlah END), 0) AS total")->value('total');
+        $simpananBulanIni = (float) SavingsTransaction::where('status', 'sah')
+            ->whereDate('tanggal', '>=', now()->startOfMonth()->toDateString())
+            ->whereDate('tanggal', '<=', now()->endOfMonth()->toDateString())
+            ->selectRaw("COALESCE(SUM(CASE WHEN jenis = 'penarikan' THEN -jumlah ELSE jumlah END), 0) AS total")->value('total');
 
         $ringkasanAkuntansi = $this->akuntansi->ringkasan();
+        $ringkasanPenjualan = $this->akuntansi->ringkasanPenjualan(now()->startOfYear()->toDateString(), now()->toDateString());
 
         return view('dashboard', [
             'ringkasanAkuntansi' => $ringkasanAkuntansi,
+            'ringkasanPenjualan' => $ringkasanPenjualan,
             'totalAnggota' => $totalAnggota,
             'anggotaAktif' => $anggotaAktif,
             'anggotaBaruBulanIni' => $anggotaBaruBulanIni,

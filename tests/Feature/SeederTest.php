@@ -122,7 +122,7 @@ class SeederTest extends TestCase
         $this->assertDatabaseHas('activity_logs', ['aksi' => 'ubah_pengaturan']);
 
         // Potongan 4: akuntansi, SHU 2025 final, unit usaha, dan aset.
-        $this->assertSame(30, Account::count());
+        $this->assertSame(31, Account::count());
         $this->assertSame(1, Journal::where('sumber', 'saldo_awal')->count());
         $this->assertSame(1, Journal::where('sumber', 'penutup')->count());
         $this->assertDatabaseHas('period_closings', ['tahun' => 2025]);
@@ -157,6 +157,7 @@ class SeederTest extends TestCase
         $this->assertGreaterThan(0, Journal::where('sumber', 'aset')->count());
 
         // Riwayat perjalanan kendaraan: ada yang selesai dan ada yang masih di jalan.
+        $this->assertGreaterThan(0, Journal::where('sumber', 'perjalanan')->count(), 'Biaya perjalanan selesai harus berjurnal.');
         $this->assertGreaterThanOrEqual(4, AssetTrip::count());
         $this->assertGreaterThan(0, AssetTrip::where('status', 'selesai')->count());
         $this->assertGreaterThan(0, AssetTrip::where('status', 'jalan')->count());
@@ -192,5 +193,10 @@ class SeederTest extends TestCase
             $this->assertGreaterThan(0, (float) $produk->harga_modal_terakhir);
             $this->assertGreaterThan(0, (float) $produk->harga_jual);
         }
+
+        // Integrasi UMKM ke Unit Usaha dan HPP penjualan.
+        $this->assertGreaterThan(0, Product::whereNotNull('umkm_product_id')->count());
+        $this->assertGreaterThan(0, Sale::where('status', 'sah')->where('total_hpp', '>', 0)->count());
+        $this->assertGreaterThan(0, Journal::where('sumber', 'hpp_penjualan')->count());
     }
 }

@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use App\Mail\ResetPasswordKoperasi;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Mail;
 
 class User extends Authenticatable
 {
@@ -44,6 +46,15 @@ class User extends Authenticatable
     public function activityLogs(): HasMany
     {
         return $this->hasMany(ActivityLog::class);
+    }
+
+    /**
+     * Kirim tautan reset kata sandi memakai email berbahasa Indonesia dan desain aplikasi.
+     */
+    public function sendPasswordResetNotification($token): void
+    {
+        Mail::to($this->email)
+            ->send(new ResetPasswordKoperasi((string) $token, $this->email, $this->name));
     }
 
     public function isSuperAdmin(): bool

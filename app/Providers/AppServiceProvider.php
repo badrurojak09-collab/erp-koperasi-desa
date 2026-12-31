@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Support\EmailKoperasi;
 use App\Support\Pengaturan;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\View;
@@ -31,5 +32,12 @@ class AppServiceProvider extends ServiceProvider
             $view->with('koperasi', Pengaturan::semua());
             $view->with('variabelTampilan', Pengaturan::variabelTampilan());
         });
+
+        // Terapkan pengaturan SMTP dari halaman Pengaturan bila sudah lengkap.
+        try {
+            EmailKoperasi::konfigurasi();
+        } catch (\Throwable) {
+            // Abaikan bila database atau tabel settings belum siap.
+        }
     }
 }

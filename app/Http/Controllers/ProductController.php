@@ -58,7 +58,15 @@ class ProductController extends Controller
 
     public function update(Request $request, Product $product): RedirectResponse
     {
-        $product->update($this->validasi($request, $product));
+        $data = $this->validasi($request, $product);
+        if ($product->umkm_product_id) {
+            $umkm = $product->umkmProduct;
+            if ($umkm) {
+                $data['stok'] = $umkm->stok;
+                $data['harga_modal'] = $umkm->harga_modal_rata;
+            }
+        }
+        $product->update($data);
         ActivityLogger::catat('ubah_produk', 'Mengubah produk '.$product->nama.' ('.$product->kode.')', $product);
 
         return redirect()->route('business.products.index')->with('status', 'Produk '.$product->nama.' berhasil diperbarui.');
@@ -72,6 +80,7 @@ class ProductController extends Controller
             'nama' => ['required', 'string', 'max:150'],
             'satuan' => ['required', 'string', 'max:20'],
             'harga_beli' => ['required', 'numeric', 'min:0'],
+            'harga_modal' => ['nullable', 'numeric', 'min:0'],
             'harga_jual' => ['required', 'numeric', 'min:0'],
             'stok' => ['required', 'numeric', 'min:0'],
             'stok_minimum' => ['nullable', 'numeric', 'min:0'],
@@ -81,10 +90,11 @@ class ProductController extends Controller
             'kode.unique' => 'Kode produk sudah dipakai.',
         ], [
             'business_unit_id' => 'unit usaha', 'kode' => 'kode produk', 'nama' => 'nama produk',
-            'satuan' => 'satuan', 'harga_beli' => 'harga beli', 'harga_jual' => 'harga jual',
+            'satuan' => 'satuan', 'harga_beli' => 'harga beli', 'harga_modal' => 'harga modal', 'harga_jual' => 'harga jual',
             'stok' => 'stok', 'stok_minimum' => 'stok minimum',
         ]);
         $data['kode'] = strtoupper(trim($data['kode']));
+        $data['harga_modal'] = filled($data['harga_modal'] ?? null) ? round((float) $data['harga_modal'], 2) : round((float) $data['harga_beli'], 2);
         $data['stok_minimum'] = $data['stok_minimum'] ?? 0;
         $data['aktif'] = $request->boolean('aktif', true);
 

@@ -17,7 +17,22 @@
         </div>
     </div>
 
-    <div class="card">
+    <div class="summary-row summary-row--3">
+        <div class="summary-box">
+            <div class="summary-box__label">Total Penjualan Sah (filter)</div>
+            <div class="summary-box__value">{{ rupiah($totalSah) }}</div>
+        </div>
+        <div class="summary-box">
+            <div class="summary-box__label">Total HPP</div>
+            <div class="summary-box__value">{{ rupiah($totalHpp) }}</div>
+        </div>
+        <div class="summary-box summary-box--success">
+            <div class="summary-box__label">Laba Kotor</div>
+            <div class="summary-box__value">{{ rupiah($labaKotor) }}</div>
+        </div>
+    </div>
+
+    <div class="card" style="margin-top: 16px;">
         <form method="GET" action="{{ route('business.sales.index') }}" class="filter-bar">
             <div class="field">
                 <label for="unit">Unit Usaha</label>
@@ -53,7 +68,7 @@
             <div class="table-wrap">
                 <table class="table">
                     <thead>
-                        <tr><th>Nomor</th><th>Tanggal</th><th>Unit</th><th>Pembeli</th><th class="num">Total</th><th class="num">Kembalian</th><th>Status</th><th style="text-align:right;">Aksi</th></tr>
+                        <tr><th>Nomor</th><th>Tanggal</th><th>Unit</th><th>Pembeli</th><th class="num">Total</th><th class="num">HPP</th><th class="num">Laba Kotor</th><th>Status</th><th style="text-align:right;">Aksi</th></tr>
                     </thead>
                     <tbody>
                         @foreach ($penjualan as $s)
@@ -63,7 +78,8 @@
                                 <td>{{ $s->unit?->nama ?? '-' }}</td>
                                 <td>{{ $s->nama_pembeli ?: 'Umum' }}</td>
                                 <td class="num">{{ rupiah($s->total) }}</td>
-                                <td class="num">{{ rupiah($s->kembalian) }}</td>
+                                <td class="num">{{ rupiah($s->total_hpp) }}</td>
+                                <td class="num">{{ rupiah($s->labaKotor()) }}</td>
                                 <td><span class="badge badge--{{ $s->status === 'sah' ? 'sah' : 'dibatalkan' }}">{{ $s->status === 'sah' ? 'Sah' : 'Void' }}</span></td>
                                 <td>
                                     <div class="table__actions">

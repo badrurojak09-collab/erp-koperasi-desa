@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Asset;
 use App\Models\AssetTrip;
 use App\Models\User;
+use App\Services\AccountingService;
 use App\Services\AssetNumberGenerator;
 use App\Support\ActivityLogger;
 use App\Support\Pengaturan;
@@ -15,6 +16,8 @@ use Illuminate\View\View;
 
 class AssetTripController extends Controller
 {
+    public function __construct(protected AccountingService $akuntansi) {}
+
     public function index(Request $request): View
     {
         $assetId = (int) $request->query('asset', 0);
@@ -82,6 +85,9 @@ class AssetTripController extends Controller
         $data['created_by'] = $request->user()->id;
 
         $trip = AssetTrip::create($data);
+        if ($trip->isSelesai()) {
+            $this->akuntansi->dariBiayaPerjalanan($trip);
+        }
         ActivityLogger::catat('perjalanan_kendaraan', 'Surat jalan '.$trip->nomor.' untuk '.$asset->nama.' tujuan '.$trip->tujuan.' oleh '.$trip->driver_nama, $trip);
 
         return redirect()->route('assets.trips.show', $trip)->with('status', 'Perjalanan '.$trip->nomor.' berhasil dicatat'.($trip->isSelesai() ? '.' : ' dan berstatus di jalan.'));
@@ -146,7 +152,9 @@ class AssetTripController extends Controller
             'selesai_at' => now(),
         ]);
 
-        ActivityLogger::catat('selesai_perjalanan', 'Perjalanan '.$trip->nomor.' selesai. Jarak tempuh '.angka($trip->fresh()->jarakTempuh(), 2).' km', $trip);
+        $trip->refresh();
+        $this->akuntansi->dariBiayaPerjalanan($trip);
+        ActivityLogger::catat('selesai_perjalanan', 'Perjalanan '.$trip->nomor.' selesai. Jarak tempuh '.angka($trip->jarakTempuh(), 2).' km', $trip);
 
         return redirect()->route('assets.trips.show', $trip)->with('status', 'Perjalanan '.$trip->nomor.' telah ditandai selesai.');
     }

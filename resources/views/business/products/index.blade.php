@@ -41,15 +41,16 @@
             <div class="table-wrap">
                 <table class="table">
                     <thead>
-                        <tr><th>Kode</th><th>Nama Produk</th><th>Unit</th><th class="num">Harga Beli</th><th class="num">Harga Jual</th><th class="num">Stok</th><th>Status</th><th style="text-align:right;">Aksi</th></tr>
+                        <tr><th>Kode</th><th>Nama Produk</th><th>Unit</th><th class="num">Harga Beli</th><th class="num">Harga Modal / HPP</th><th class="num">Harga Jual</th><th class="num">Stok</th><th>Status</th><th style="text-align:right;">Aksi</th></tr>
                     </thead>
                     <tbody>
                         @foreach ($produk as $p)
                             <tr>
                                 <td><strong>{{ $p->kode }}</strong></td>
-                                <td>{{ $p->nama }}<span class="table__sub">per {{ $p->satuan }}</span></td>
+                                <td>{{ $p->nama }}<span class="table__sub">per {{ $p->satuan }} @if ($p->umkm_product_id) &middot; salinan barang UMKM @endif</span></td>
                                 <td>{{ $p->unit?->nama ?? '-' }}</td>
                                 <td class="num">{{ rupiah($p->harga_beli) }}</td>
+                                <td class="num">{{ rupiah($p->hargaModalPakai()) }}</td>
                                 <td class="num">{{ rupiah($p->harga_jual) }}</td>
                                 <td class="num">
                                     {{ angka($p->stok, 2) }} {{ $p->satuan }}

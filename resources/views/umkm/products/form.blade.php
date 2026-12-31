@@ -87,6 +87,38 @@
     </div>
 
     <div class="card" style="margin-top: 16px;">
+        <div class="card__head"><div><h2>Jual lewat Unit Usaha</h2><p>Salin barang ini menjadi produk Unit Usaha agar bisa dijual lewat kasir. Stok dan harga modal produk salinan mengikuti data UMKM (satu arah).</p></div></div>
+        @if ($produk->produkUnitUsaha)
+            <div class="info-box">
+                Barang ini sudah menjadi produk Unit Usaha <strong>{{ $produk->produkUnitUsaha->kode }}</strong> di {{ $produk->produkUnitUsaha->unit?->nama ?? '-' }}.
+                Stok produk Unit Usaha saat ini {{ angka($produk->produkUnitUsaha->stok, 2) }} {{ $produk->satuan }} dan ikut berubah otomatis dari penjualan serta barang masuk UMKM.
+            </div>
+        @else
+            @can('business.manage')
+                <form method="POST" action="{{ route('umkm.products.to_business', $produk) }}" novalidate>
+                    @csrf
+                    <div class="form-grid">
+                        <div class="field">
+                            <label for="business_unit_id">Unit Usaha Tujuan</label>
+                            <select id="business_unit_id" name="business_unit_id" class="select" required>
+                                @foreach ($unit as $u)
+                                    <option value="{{ $u->id }}">{{ $u->kode }} — {{ $u->nama }}</option>
+                                @endforeach
+                            </select>
+                            <span class="hint">Nama, satuan, harga modal rata-rata ({{ rupiah($produk->harga_modal_rata) }}), harga jual ({{ rupiah($produk->harga_jual) }}), dan stok ({{ angka($produk->stok, 2) }}) akan disalin.</span>
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn--primary"><x-icon name="cart" /> Jadikan Produk Unit Usaha</button>
+                    </div>
+                </form>
+            @else
+                <div class="info-box">Hanya bendahara, kasir, pengurus, atau super admin yang dapat menyalin barang ini menjadi produk Unit Usaha.</div>
+            @endcan
+        @endif
+    </div>
+
+    <div class="card" style="margin-top: 16px;">
         <div class="card__head"><div><h2>Riwayat Stok Opname</h2><p>Perubahan stok hasil hitung fisik.</p></div></div>
         @if ($produk->opnames->isEmpty())
             <div class="table-empty"><strong>Belum ada stok opname</strong>Catat stok fisik bila ada selisih antara stok sistem dan gudang.</div>

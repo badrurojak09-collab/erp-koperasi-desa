@@ -183,8 +183,18 @@
                         </a>
                     @endcan
                     @can('settings.view')
-                        <a href="{{ route('settings.index') }}" class="nav-link {{ request()->routeIs('settings.*') ? 'is-active' : '' }}">
+                        <a href="{{ route('settings.index') }}" class="nav-link {{ request()->routeIs('settings.index') || request()->routeIs('settings.update') ? 'is-active' : '' }}">
                             <x-icon name="settings" /> Pengaturan
+                        </a>
+                    @endcan
+                    @can('backup.manage')
+                        <a href="{{ route('settings.backup.index') }}" class="nav-link {{ request()->routeIs('settings.backup.*') ? 'is-active' : '' }}">
+                            <x-icon name="download" /> Backup Database
+                        </a>
+                    @endcan
+                    @can('logs.view')
+                        <a href="{{ route('logs.index') }}" class="nav-link {{ request()->routeIs('logs.*') ? 'is-active' : '' }}">
+                            <x-icon name="file" /> Log Aktivitas
                         </a>
                     @endcan
                 @endcanany

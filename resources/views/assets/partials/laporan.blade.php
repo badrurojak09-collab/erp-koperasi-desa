@@ -90,6 +90,23 @@
     </div>
 @endif
 
+<div class="laporan-head" style="margin-top: 14px;">
+    <div><strong>Biaya Perjalanan Kendaraan</strong></div>
+    <div class="hint">Per {{ tanggal_indo($sampai) }}</div>
+</div>
+<div class="table-wrap">
+    <table class="table">
+        <thead><tr><th class="num">Jumlah Perjalanan</th><th class="num">Total Jarak Tempuh</th><th class="num">Total Biaya Perjalanan</th></tr></thead>
+        <tbody>
+            <tr>
+                <td class="num">{{ angka($totalPerjalanan ?? 0) }}</td>
+                <td class="num">{{ angka($totalJarakPerjalanan ?? 0, 2) }} km</td>
+                <td class="num">{{ rupiah($totalBiayaPerjalanan ?? 0) }}</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
 @if ($mutasiTerakhir->isNotEmpty())
     <div class="laporan-head" style="margin-top: 14px;"><div><strong>Mutasi Terakhir</strong></div></div>
     <div class="table-wrap">

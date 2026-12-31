@@ -40,7 +40,9 @@ class Journal extends Model
             'saldo_awal' => 'Saldo Awal',
             'penutup' => 'Jurnal Penutup',
             'unit_usaha' => 'Unit Usaha',
+            'hpp_penjualan' => 'HPP Penjualan',
             'aset' => 'Manajemen Aset',
+            'perjalanan' => 'Perjalanan Kendaraan',
             'umkm' => 'UMKM',
         ];
     }

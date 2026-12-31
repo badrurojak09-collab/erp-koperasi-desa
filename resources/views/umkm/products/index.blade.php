@@ -84,10 +84,25 @@
                                     <span class="table__sub">{{ angka($p->marginPersen(), 2) }}% dari modal rata-rata</span>
                                 </td>
                                 <td>
-                                    <div class="table__actions">
+                                    <div class="table__actions" style="flex-wrap: wrap; gap: 6px;">
                                         @can('umkm.manage')
                                             <a href="{{ route('umkm.products.edit', $p) }}" class="btn btn--ghost btn--sm"><x-icon name="edit" /> Harga &amp; Opname</a>
                                         @endcan
+                                        @if ($p->produkUnitUsaha)
+                                            <span class="badge badge--sah" title="Sudah menjadi produk Unit Usaha">Unit Usaha: {{ $p->produkUnitUsaha->kode }}</span>
+                                        @else
+                                            @can('business.manage')
+                                                <form method="POST" action="{{ route('umkm.products.to_business', $p) }}" style="display: flex; gap: 6px; align-items: center;">
+                                                    @csrf
+                                                    <select name="business_unit_id" class="select" style="width: auto;" required>
+                                                        @foreach ($unit as $u)
+                                                            <option value="{{ $u->id }}">{{ $u->kode }} — {{ $u->nama }}</option>
+                                                        @endforeach
+                                                    </select>
+                                                    <button type="submit" class="btn btn--primary btn--sm" title="Salin barang ini menjadi produk Unit Usaha agar bisa dijual lewat kasir"><x-icon name="cart" /> Jadikan Produk</button>
+                                                </form>
+                                            @endcan
+                                        @endif
                                     </div>
                                 </td>
                             </tr>

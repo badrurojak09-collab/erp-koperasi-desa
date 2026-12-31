@@ -55,6 +55,13 @@
         'pindah_aset' => 'asset',
         'disposal_aset' => 'trash',
         'siapkan_rat' => 'clipboard',
+        'backup' => 'download',
+        'hapus_backup' => 'trash',
+        'ekspor_log' => 'download',
+        'reset_sandi' => 'lock',
+        'reset_sandi_pengguna' => 'lock',
+        'perjalanan_kendaraan' => 'map-pin',
+        'selesai_perjalanan' => 'map-pin',
     ];
 @endphp
 
@@ -135,6 +142,38 @@
     </div>
 
     @can('accounting.view')
+        <div class="card" style="margin-bottom: 18px;">
+            <div class="card__head">
+                <div>
+                    <h2>Kinerja Unit Usaha Tahun Ini</h2>
+                    <p>Omzet, HPP, dan laba kotor penjualan unit usaha yang sah per {{ tanggal_indo(now()) }}.</p>
+                </div>
+                <a href="{{ route('business.sales.index') }}" class="card__link">Buka penjualan &rarr;</a>
+            </div>
+            <div class="summary-row summary-row--4">
+                <div class="summary-box">
+                    <div class="summary-box__label">Omzet Penjualan</div>
+                    <div class="summary-box__value">{{ rupiah($ringkasanPenjualan['omzet']) }}</div>
+                    <div class="summary-box__note">{{ angka($ringkasanPenjualan['jumlah']) }} transaksi sah</div>
+                </div>
+                <div class="summary-box">
+                    <div class="summary-box__label">Total HPP</div>
+                    <div class="summary-box__value">{{ rupiah($ringkasanPenjualan['hpp']) }}</div>
+                    <div class="summary-box__note">Harga modal barang terjual</div>
+                </div>
+                <div class="summary-box {{ $ringkasanPenjualan['laba_kotor'] < 0 ? 'summary-box--danger' : 'summary-box--success' }}">
+                    <div class="summary-box__label">Laba Kotor</div>
+                    <div class="summary-box__value">{{ rupiah($ringkasanPenjualan['laba_kotor']) }}</div>
+                    <div class="summary-box__note">Omzet dikurangi HPP</div>
+                </div>
+                <div class="summary-box">
+                    <div class="summary-box__label">Total Biaya Perjalanan</div>
+                    <div class="summary-box__value">{{ rupiah($ringkasanAkuntansi['biaya_perjalanan'] ?? 0) }}</div>
+                    <div class="summary-box__note">Tahun berjalan, sudah dijurnal</div>
+                </div>
+            </div>
+        </div>
+
         <div class="card" style="margin-bottom: 18px;">
             <div class="card__head">
                 <div>

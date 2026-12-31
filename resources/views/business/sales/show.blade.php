@@ -32,21 +32,25 @@
             </div>
             <div class="table-wrap">
                 <table class="table">
-                    <thead><tr><th>Produk</th><th class="num">Qty</th><th class="num">Harga</th><th class="num">Subtotal</th></tr></thead>
+                    <thead><tr><th>Produk</th><th class="num">Qty</th><th class="num">Harga</th><th class="num">Modal / HPP</th><th class="num">Subtotal</th><th class="num">Laba Kotor</th></tr></thead>
                     <tbody>
                         @foreach ($sale->items as $item)
                             <tr>
                                 <td>{{ $item->nama_produk }}<span class="table__sub">{{ $item->satuan }}</span></td>
                                 <td class="num">{{ angka($item->qty, 2) }}</td>
                                 <td class="num">{{ rupiah($item->harga) }}</td>
+                                <td class="num">{{ rupiah($item->harga_modal) }}</td>
                                 <td class="num">{{ rupiah($item->subtotal) }}</td>
+                                <td class="num">{{ rupiah($item->labaKotor()) }}</td>
                             </tr>
                         @endforeach
                     </tbody>
                     <tfoot>
-                        <tr><th colspan="3">Total</th><th class="num">{{ rupiah($sale->total) }}</th></tr>
-                        <tr><th colspan="3">Bayar</th><th class="num">{{ rupiah($sale->bayar) }}</th></tr>
-                        <tr><th colspan="3">Kembalian</th><th class="num">{{ rupiah($sale->kembalian) }}</th></tr>
+                        <tr><th colspan="4">Total</th><th class="num">{{ rupiah($sale->total) }}</th><th></th></tr>
+                        <tr><th colspan="4">Total HPP</th><th colspan="2" class="num">{{ rupiah($sale->total_hpp) }}</th></tr>
+                        <tr><th colspan="4">Laba Kotor</th><th colspan="2" class="num">{{ rupiah($sale->labaKotor()) }}</th></tr>
+                        <tr><th colspan="4">Bayar</th><th colspan="2" class="num">{{ rupiah($sale->bayar) }}</th></tr>
+                        <tr><th colspan="4">Kembalian</th><th colspan="2" class="num">{{ rupiah($sale->kembalian) }}</th></tr>
                     </tfoot>
                 </table>
             </div>
@@ -56,7 +60,7 @@
             <div class="card__head">
                 <div>
                     <h2>Informasi &amp; Void</h2>
-                    <p>Pembatalan penjualan hanya oleh bendahara. Stok dikembalikan dan jurnal penjualan dibalik.</p>
+                    <p>Pembatalan penjualan hanya oleh bendahara. Stok dikembalikan dan jurnal penjualan serta jurnal HPP dibalik.</p>
                 </div>
             </div>
             <dl class="dl">

@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Asset;
 use App\Models\AssetTrip;
 use App\Models\User;
+use App\Services\AccountingService;
 use App\Services\AssetNumberGenerator;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
@@ -69,13 +70,15 @@ class AssetTripSeeder extends Seeder
             ],
         ];
 
+        $akuntansi = app(AccountingService::class);
+
         foreach ($daftar as $d) {
             $tanggalKeluar = $tanggal($d['hari']);
             $jarak = ($d['km_berangkat'] !== null && $d['km_kembali'] !== null)
                 ? round((float) $d['km_kembali'] - (float) $d['km_berangkat'], 2)
                 : null;
 
-            AssetTrip::create([
+            $trip = AssetTrip::create([
                 'asset_id' => $kendaraan->id,
                 'nomor' => $nomor->suratJalan((int) substr($tanggalKeluar, 0, 4)),
                 'tanggal_keluar' => $tanggalKeluar,
@@ -96,6 +99,10 @@ class AssetTripSeeder extends Seeder
                 'selesai_at' => $d['status'] === 'selesai' ? Carbon::parse($d['tanggal_kembali'].' '.$d['jam_kembali']) : null,
                 'created_by' => $bendahara->id,
             ]);
+
+            if ($trip->isSelesai()) {
+                $akuntansi->dariBiayaPerjalanan($trip);
+            }
         }
     }
 }
