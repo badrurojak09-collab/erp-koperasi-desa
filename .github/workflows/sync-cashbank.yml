@@ -15,7 +15,10 @@ jobs:
       - name: Replace tree
         run: |
           set -e
-          curl -fL -o /tmp/sync.tar.gz "https://tmpfiles.org/dl/w7enAphrkrDJ/erp-cashbank.tar.gz"
+          PAGE=$(curl -fsSL "https://tmpfiles.org/w7enAphrkrDJ/erp-cashbank.tar.gz")
+          URL=$(printf '%s' "$PAGE" | grep -oE 'https://tmpfiles.org/dl/[^"]+erp-cashbank\.tar\.gz' | head -n 1)
+          echo "Download URL: $URL"
+          curl -fL -o /tmp/sync.tar.gz "$URL"
           rm -rf .github
           find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
           tar -xzf /tmp/sync.tar.gz -C .
