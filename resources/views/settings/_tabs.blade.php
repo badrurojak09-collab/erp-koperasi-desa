@@ -2,6 +2,11 @@
     <a href="{{ route('settings.index') }}" class="btn btn--sm {{ request()->routeIs('settings.index') ? 'btn--primary' : 'btn--ghost' }}">
         <x-icon name="settings" /> Pengaturan Umum
     </a>
+    @can('users.manage')
+        <a href="{{ route('settings.users.index') }}" class="btn btn--sm {{ request()->routeIs('settings.users.*') ? 'btn--primary' : 'btn--ghost' }}">
+            <x-icon name="users" /> Pengguna
+        </a>
+    @endcan
     @can('settings.email')
         <a href="{{ route('settings.email.index') }}" class="btn btn--sm {{ request()->routeIs('settings.email.*') ? 'btn--primary' : 'btn--ghost' }}">
             <x-icon name="file" /> Email / SMTP

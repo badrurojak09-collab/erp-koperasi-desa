@@ -3,7 +3,7 @@
         'name' => 'koperasi/erp-koperasi-desa',
         'pretty_version' => 'dev-main',
         'version' => 'dev-main',
-        'reference' => '462b32d267eae6f74be0ba7d4c1459ba57f6cac3',
+        'reference' => '6e9c0834a61c836d16c2c1e37c45904d517e83e7',
         'type' => 'project',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -352,7 +352,7 @@
         'koperasi/erp-koperasi-desa' => array(
             'pretty_version' => 'dev-main',
             'version' => 'dev-main',
-            'reference' => '462b32d267eae6f74be0ba7d4c1459ba57f6cac3',
+            'reference' => '6e9c0834a61c836d16c2c1e37c45904d517e83e7',
             'type' => 'project',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),

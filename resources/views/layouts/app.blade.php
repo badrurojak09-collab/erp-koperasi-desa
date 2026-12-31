@@ -232,11 +232,14 @@
                     </a>
                 @endcan
 
-                @canany(['users.view', 'settings.view'])
+                @canany(['users.manage', 'users.view', 'settings.view'])
                     <div class="nav-label">Pengaturan</div>
-                    @can('users.view')
+                    @can('users.manage')
                         <a href="{{ route('users.index') }}" class="nav-link {{ request()->routeIs('users.*') ? 'is-active' : '' }}">
                             <x-icon name="users" /> Pengguna
+                        </a>
+                        <a href="{{ route('roles.index') }}" class="nav-link {{ request()->routeIs('roles.*') ? 'is-active' : '' }}">
+                            <x-icon name="lock" /> Peran
                         </a>
                     @endcan
                     @can('settings.view')

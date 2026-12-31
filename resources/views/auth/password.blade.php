@@ -7,7 +7,7 @@
     <div class="page-head">
         <div>
             <h1>Ganti Kata Sandi</h1>
-            <p class="page-head__sub">Perbarui kata sandi akun Anda secara berkala. Minimal 8 karakter.</p>
+            <p class="page-head__sub">Perbarui kata sandi akun Anda secara berkala. Minimal {{ $passwordMin ?? 8 }} karakter.</p>
         </div>
     </div>
 
@@ -32,7 +32,7 @@
                     <input type="password" id="password" name="password"
                            class="input @error('password') is-invalid @enderror"
                            autocomplete="new-password" required>
-                    <span class="hint">Minimal 8 karakter. Gunakan kombinasi huruf dan angka.</span>
+                    <span class="hint">Minimal {{ $passwordMin ?? 8 }} karakter. Gunakan kombinasi huruf dan angka.</span>
                     @error('password')
                         <span class="error-text">{{ $message }}</span>
                     @enderror

@@ -45,11 +45,13 @@ class SeederTest extends TestCase
     {
         $this->seed();
 
-        // Pengguna untuk setiap peran
-        $this->assertSame(6, User::count());
+        // Pengguna untuk setiap peran bawaan, ditambah akun demo peran kustom.
+        $this->assertSame(9, User::count());
         foreach (array_keys(config('akses.roles')) as $role) {
             $this->assertDatabaseHas('users', ['role' => $role, 'is_active' => true]);
         }
+        $this->assertDatabaseHas('roles', ['slug' => 'petugas_unit_usaha', 'is_builtin' => false]);
+        $this->assertDatabaseHas('activity_logs', ['aksi' => 'login']);
 
         // Akun demo superadmin
         $admin = User::where('email', 'superadmin@koperasi.test')->firstOrFail();

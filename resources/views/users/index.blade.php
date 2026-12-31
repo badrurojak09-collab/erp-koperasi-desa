@@ -7,10 +7,12 @@
     <div class="page-head">
         <div>
             <h1>Manajemen Pengguna</h1>
-            <p class="page-head__sub">Kelola akun pengurus, kasir, bendahara, ketua, dan pengawas beserta perannya.</p>
+            <p class="page-head__sub">Kelola akun pengguna, peran ganda, tautan pegawai, status aktif, dan kata sandi.</p>
         </div>
         <div class="page-head__actions">
             @can('users.manage')
+                <a href="{{ route('roles.index') }}" class="btn btn--ghost"><x-icon name="lock" /> Peran</a>
+                <a href="{{ route('settings.users.index') }}" class="btn btn--ghost"><x-icon name="settings" /> Pengaturan</a>
                 <a href="{{ route('users.create') }}" class="btn btn--primary">
                     <x-icon name="plus" /> Tambah Pengguna
                 </a>
@@ -24,20 +26,28 @@
                 <label for="q">Cari pengguna</label>
                 <div class="search-input">
                     <x-icon name="search" />
-                    <input type="text" id="q" name="q" value="{{ $q }}" class="input" placeholder="Nama, nama pengguna, atau email">
+                    <input type="text" id="q" name="q" value="{{ $q }}" class="input" placeholder="Nama, nama pengguna, email, atau nomor HP">
                 </div>
             </div>
             <div class="field">
                 <label for="role">Peran</label>
                 <select id="role" name="role" class="select">
                     <option value="">Semua peran</option>
-                    @foreach ($roles as $kode => $info)
-                        <option value="{{ $kode }}" @selected($role === $kode)>{{ $info['label'] }}</option>
+                    @foreach ($roles as $r)
+                        <option value="{{ $r->slug }}" @selected($role === $r->slug)>{{ $r->nama }}</option>
                     @endforeach
                 </select>
             </div>
+            <div class="field">
+                <label for="status">Status</label>
+                <select id="status" name="status" class="select">
+                    <option value="">Semua status</option>
+                    <option value="aktif" @selected($status === 'aktif')>Aktif</option>
+                    <option value="nonaktif" @selected($status === 'nonaktif')>Nonaktif</option>
+                </select>
+            </div>
             <button type="submit" class="btn btn--primary">Terapkan</button>
-            @if ($q !== '' || $role !== '')
+            @if ($q !== '' || $role !== '' || $status !== '')
                 <a href="{{ route('users.index') }}" class="btn btn--ghost">Reset</a>
             @endif
         </form>
@@ -54,6 +64,7 @@
                         <tr>
                             <th>Pengguna</th>
                             <th>Peran</th>
+                            <th>Pegawai</th>
                             <th>Status</th>
                             <th>Terakhir Masuk</th>
                             <th style="text-align: right;">Aksi</th>
@@ -67,16 +78,36 @@
                                         <span class="avatar">{{ $u->inisial() }}</span>
                                         <div>
                                             <span class="table__name">{{ $u->name }}</span>
-                                            <span class="table__sub">{{ $u->email }} &middot; {{ '@' . $u->username }}</span>
+                                            <span class="table__sub">
+                                                {{ $u->email ?: 'Tanpa email' }} &middot; {{ '@' . $u->username }}
+                                                @if ($u->no_hp) &middot; {{ $u->no_hp }} @endif
+                                            </span>
                                         </div>
                                     </div>
                                 </td>
-                                <td><span class="badge badge--role">{{ $u->roleLabel() }}</span></td>
+                                <td>
+                                    @forelse ($u->roles as $r)
+                                        <span class="badge badge--role">{{ $r->nama }}</span>
+                                    @empty
+                                        <span class="badge badge--role">{{ $u->roleLabel() }}</span>
+                                    @endforelse
+                                </td>
+                                <td>
+                                    @if ($u->employee)
+                                        {{ $u->employee->nama }}
+                                        <span class="table__sub">{{ $u->employee->nip ?: '-' }}</span>
+                                    @else
+                                        <span class="hint">-</span>
+                                    @endif
+                                </td>
                                 <td>
                                     @if ($u->is_active)
                                         <span class="badge badge--aktif">Aktif</span>
                                     @else
                                         <span class="badge badge--nonaktif">Nonaktif</span>
+                                    @endif
+                                    @if ($u->must_change_password)
+                                        <span class="badge badge--proses">Ganti Sandi</span>
                                     @endif
                                 </td>
                                 <td>

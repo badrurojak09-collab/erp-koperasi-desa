@@ -11,6 +11,14 @@
         </div>
         <div class="page-head__actions">
             <a href="{{ route('logs.export', $filter) }}" class="btn btn--primary"><x-icon name="download" /> Ekspor CSV</a>
+            @if (auth()->user()->isSuperAdmin())
+                <form method="POST" action="{{ route('logs.cleanup') }}" style="display:flex; gap:6px; align-items:center;" data-confirm="Bersihkan log lama? Tindakan ini tidak dapat dibatalkan.">
+                    @csrf
+                    @method('DELETE')
+                    <input type="date" name="sebelum" class="input" style="width:auto;" title="Hapus log sebelum tanggal ini (kosongkan untuk semua log)">
+                    <button type="submit" class="btn btn--danger"><x-icon name="trash" /> Bersihkan Log</button>
+                </form>
+            @endif
         </div>
     </div>
 
@@ -42,6 +50,15 @@
                 </select>
             </div>
             <div class="field">
+                <label for="aksi">Jenis Aksi</label>
+                <select id="aksi" name="aksi" class="select">
+                    <option value="">Semua aksi</option>
+                    @foreach ($aksiOptions as $aksi)
+                        <option value="{{ $aksi }}" @selected($filter['aksi'] === $aksi)>{{ $aksi }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="field">
                 <label for="dari">Dari Tanggal</label>
                 <input type="date" id="dari" name="dari" value="{{ $filter['dari'] }}" class="input">
             </div>
@@ -50,7 +67,7 @@
                 <input type="date" id="sampai" name="sampai" value="{{ $filter['sampai'] }}" class="input">
             </div>
             <button type="submit" class="btn btn--primary">Terapkan</button>
-            @if ($filter['q'] !== '' || $filter['dari'] !== '' || $filter['sampai'] !== '' || $filter['pengguna'] > 0 || $filter['modul'] !== '')
+            @if ($filter['q'] !== '' || $filter['dari'] !== '' || $filter['sampai'] !== '' || $filter['pengguna'] > 0 || $filter['modul'] !== '' || $filter['aksi'] !== '')
                 <a href="{{ route('logs.index') }}" class="btn btn--ghost">Reset</a>
             @endif
         </form>

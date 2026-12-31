@@ -2,6 +2,11 @@
 
 @php
     $judul = $mode === 'tambah' ? 'Tambah Pengguna' : 'Ubah Pengguna';
+    $peranLama = $user->exists ? ($user->roles->isNotEmpty() ? $user->roles->pluck('id')->all() : [optional($roles->firstWhere('slug', $user->role))->id]) : [optional($roles->firstWhere('slug', $user->role))->id];
+    $peranLama = array_values(array_filter($peranLama));
+    $peranTerpilih = old('roles', old('role', $peranLama));
+    $peranTerpilih = is_array($peranTerpilih) ? array_map('strval', $peranTerpilih) : [(string) $peranTerpilih];
+    $pegawaiTerpilih = old('employee_id', $user->employee?->id);
 @endphp
 
 @section('title', $judul)
@@ -11,7 +16,7 @@
     <div class="page-head">
         <div>
             <h1>{{ $judul }}</h1>
-            <p class="page-head__sub">Hak akses mengikuti peran yang dipilih. Daftar peran dan izin tersimpan rapi di konfigurasi aplikasi.</p>
+            <p class="page-head__sub">Satu pengguna boleh memiliki lebih dari satu peran. Izin gabungan diambil dari semua perannya.</p>
         </div>
         <div class="page-head__actions">
             <a href="{{ route('users.index') }}" class="btn btn--ghost">
@@ -48,19 +53,49 @@
                 </div>
 
                 <div class="field">
-                    <label for="email">Email</label>
+                    <label for="email">Email <span class="opsional">(opsional)</span></label>
                     <input type="email" id="email" name="email" value="{{ old('email', $user->email) }}"
-                           class="input @error('email') is-invalid @enderror" maxlength="100" required autocomplete="off">
+                           class="input @error('email') is-invalid @enderror" maxlength="100" autocomplete="off">
                     @error('email') <span class="error-text">{{ $message }}</span> @enderror
                 </div>
 
                 <div class="field">
-                    <label for="role">Peran</label>
-                    <select id="role" name="role" class="select @error('role') is-invalid @enderror" required>
-                        @foreach ($roles as $kode => $info)
-                            <option value="{{ $kode }}" @selected(old('role', $user->role) === $kode)>{{ $info['label'] }}</option>
+                    <label for="no_hp">Nomor HP <span class="opsional">(opsional)</span></label>
+                    <input type="text" id="no_hp" name="no_hp" value="{{ old('no_hp', $user->no_hp) }}"
+                           class="input @error('no_hp') is-invalid @enderror" maxlength="30" autocomplete="off">
+                    @error('no_hp') <span class="error-text">{{ $message }}</span> @enderror
+                </div>
+
+                <div class="field">
+                    <label for="employee_id">Tautkan ke Pegawai <span class="opsional">(opsional)</span></label>
+                    <select id="employee_id" name="employee_id" class="select @error('employee_id') is-invalid @enderror">
+                        <option value="">Tidak ditautkan</option>
+                        @foreach ($daftarPegawai as $p)
+                            <option value="{{ $p->id }}" @selected((string) $pegawaiTerpilih === (string) $p->id)>
+                                {{ $p->nama }} {{ $p->nip ? '('.$p->nip.')' : '' }}
+                            </option>
                         @endforeach
                     </select>
+                    <span class="hint">Pegawai yang sudah tertaut ke pengguna lain tidak ditampilkan.</span>
+                    @error('employee_id') <span class="error-text">{{ $message }}</span> @enderror
+                </div>
+
+                <div class="field field--full">
+                    <label>Peran</label>
+                    <div class="form-grid">
+                        @foreach ($roles as $r)
+                            <label class="checkbox">
+                                <input type="checkbox" name="roles[]" value="{{ $r->id }}" @checked(in_array((string) $r->id, $peranTerpilih, true))>
+                                <span>
+                                    {{ $r->nama }}
+                                    @if ($r->is_builtin)
+                                        <span class="badge badge--permanen">Bawaan</span>
+                                    @endif
+                                    <span class="hint" style="display:block;">{{ $r->keterangan ?: $r->slug }}</span>
+                                </span>
+                            </label>
+                        @endforeach
+                    </div>
                     @error('role') <span class="error-text">{{ $message }}</span> @enderror
                 </div>
 
@@ -85,7 +120,7 @@
                         @if ($mode === 'ubah')
                             <span class="opsional">(kosongkan jika tidak diubah)</span>
                         @else
-                            <span class="opsional">(minimal 8 karakter)</span>
+                            <span class="opsional">(minimal {{ $passwordMin }} karakter)</span>
                         @endif
                     </label>
                     <input type="password" id="password" name="password"
@@ -100,6 +135,10 @@
                            class="input" autocomplete="new-password" @if ($mode === 'tambah') required @endif>
                 </div>
             </div>
+
+            @if ($forceUbahSandi)
+                <p class="hint">Pengaturan “paksa ganti sandi saat login pertama” aktif: pengguna baru dan hasil reset sandi wajib mengganti sandi saat pertama masuk.</p>
+            @endif
 
             <div class="form-actions">
                 <button type="submit" class="btn btn--primary">
@@ -128,7 +167,7 @@
                     <div class="field">
                         <label for="reset_password">Kata Sandi Baru <span class="opsional">(kosongkan untuk sandi acak)</span></label>
                         <input type="password" id="reset_password" name="password" class="input" autocomplete="new-password">
-                        <span class="hint">Minimal 8 karakter bila diisi.</span>
+                        <span class="hint">Minimal {{ $passwordMin }} karakter bila diisi.</span>
                     </div>
                     <div class="field">
                         <label for="reset_password_confirmation">Ulangi Kata Sandi Baru</label>
@@ -146,14 +185,14 @@
         <div class="card__head">
             <div>
                 <h2>Ringkasan Hak Akses Peran</h2>
-                <p>Diatur di satu tempat: <code>config/akses.php</code>.</p>
+                <p>Peran dan izin dapat diubah di menu <a href="{{ route('roles.index') }}">Peran &amp; Hak Akses</a>.</p>
             </div>
         </div>
         <dl class="dl dl--full" style="gap: 10px;">
-            @foreach ($roles as $kode => $info)
+            @foreach ($roles as $r)
                 <div>
-                    <dt>{{ $info['label'] }}</dt>
-                    <dd>{{ $info['deskripsi'] }}</dd>
+                    <dt>{{ $r->nama }}</dt>
+                    <dd>{{ $r->keterangan ?: '-' }}</dd>
                 </div>
             @endforeach
         </dl>

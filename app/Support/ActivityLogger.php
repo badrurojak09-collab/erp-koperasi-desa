@@ -27,6 +27,7 @@ class ActivityLogger
             'akuntansi' => 'Kas & Akuntansi',
             'pengaturan' => 'Pengaturan',
             'pengguna' => 'Pengguna',
+            'peran' => 'Peran & Hak Akses',
             'backup' => 'Backup Database',
             'laporan' => 'Laporan & RAT',
             'log' => 'Log Aktivitas',
@@ -41,7 +42,7 @@ class ActivityLogger
     public static function modulUntuk(string $aksi): string
     {
         $peta = [
-            'login' => 'auth', 'logout' => 'auth', 'ganti_sandi' => 'auth', 'reset_sandi' => 'auth',
+            'login' => 'auth', 'logout' => 'auth', 'gagal_login' => 'auth', 'ganti_sandi' => 'auth', 'reset_sandi' => 'auth',
             'tambah_anggota' => 'anggota', 'ubah_anggota' => 'anggota', 'hapus_anggota' => 'anggota',
             'impor_anggota' => 'anggota', 'ekspor_anggota' => 'anggota',
             'tutup_keanggotaan' => 'anggota', 'aktifkan_kembali' => 'anggota',
@@ -53,7 +54,10 @@ class ActivityLogger
             'ubah_pengaturan' => 'pengaturan', 'ubah_pengaturan_backup' => 'pengaturan',
             'ubah_email' => 'pengaturan', 'tes_email' => 'pengaturan',
             'tambah_pengguna' => 'pengguna', 'ubah_pengguna' => 'pengguna', 'hapus_pengguna' => 'pengguna',
-            'reset_sandi_pengguna' => 'pengguna',
+            'reset_sandi_pengguna' => 'pengguna', 'ubah_peran_pengguna' => 'pengguna',
+            'tambah_peran' => 'peran', 'ubah_peran' => 'peran', 'hapus_peran' => 'peran',
+            'salin_peran' => 'peran', 'ubah_matriks_izin' => 'peran',
+            'ubah_pengaturan_pengguna' => 'pengguna', 'bersihkan_log' => 'log',
             'backup' => 'backup', 'hapus_backup' => 'backup',
             'ekspor_log' => 'log',
             'siapkan_rat' => 'laporan',
@@ -90,6 +94,8 @@ class ActivityLogger
             'email' => 'pengaturan',
             'pengaturan' => 'pengaturan',
             'pengguna' => 'pengguna',
+            'peran' => 'peran',
+            'matriks' => 'peran',
             'anggota' => 'anggota',
             'umkm' => 'umkm',
             'perjalanan' => 'aset',

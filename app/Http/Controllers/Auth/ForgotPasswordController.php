@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\ActivityLogger;
 use App\Support\EmailKoperasi;
+use App\Support\Pengaturan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
@@ -75,16 +76,18 @@ class ForgotPasswordController extends Controller
 
     public function update(Request $request): RedirectResponse
     {
+        $min = max(6, (int) Pengaturan::get('users_password_min', 8));
+
         $data = $request->validate([
             'token' => ['required', 'string'],
             'email' => ['required', 'email', 'max:100'],
-            'password' => ['required', 'confirmed', PasswordRule::min(8)],
+            'password' => ['required', 'confirmed', PasswordRule::min($min)],
         ], [
             'email.required' => 'Email wajib diisi.',
             'email.email' => 'Format email tidak valid.',
             'password.required' => 'Kata sandi baru wajib diisi.',
             'password.confirmed' => 'Konfirmasi kata sandi baru tidak sama.',
-            'password.min' => 'Kata sandi baru minimal 8 karakter.',
+            'password.min' => 'Kata sandi baru minimal '.$min.' karakter.',
         ], ['email' => 'email', 'password' => 'kata sandi baru']);
 
         EmailKoperasi::konfigurasi();
@@ -100,6 +103,7 @@ class ForgotPasswordController extends Controller
                 $user->forceFill([
                     'password' => $password,
                     'remember_token' => Str::random(60),
+                    'must_change_password' => false,
                 ])->save();
 
                 ActivityLogger::catat('reset_sandi', 'Reset kata sandi melalui email', $user, $user->id);

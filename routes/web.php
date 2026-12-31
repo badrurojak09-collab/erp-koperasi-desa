@@ -40,6 +40,7 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\PurchaseController;
 use App\Http\Controllers\RatController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SalaryComponentController;
 use App\Http\Controllers\SaleController;
 use App\Http\Controllers\SavingsController;
@@ -48,6 +49,7 @@ use App\Http\Controllers\SettingController;
 use App\Http\Controllers\SettingEmailController;
 use App\Http\Controllers\SettingPayrollController;
 use App\Http\Controllers\SettingPersuratanController;
+use App\Http\Controllers\SettingUserController;
 use App\Http\Controllers\SettingWaController;
 use App\Http\Controllers\ShuController;
 use App\Http\Controllers\StockAdjustmentController;
@@ -395,6 +397,25 @@ Route::middleware('auth')->group(function () {
         Route::delete('/pengguna/{user}', [UserController::class, 'destroy'])->name('users.destroy');
     });
 
+    // Manajemen peran dan matriks izin
+    Route::middleware('permission:roles.view')->group(function () {
+        Route::get('/peran', [RoleController::class, 'index'])->name('roles.index');
+        Route::get('/peran/tambah', [RoleController::class, 'create'])->name('roles.create');
+        Route::get('/peran/{role}/ubah', [RoleController::class, 'edit'])->name('roles.edit');
+        Route::get('/matriks-izin', [RoleController::class, 'matrix'])->name('roles.matrix');
+    });
+    Route::middleware('permission:roles.manage')->group(function () {
+        Route::post('/peran', [RoleController::class, 'store'])->name('roles.store');
+        Route::match(['put', 'post'], '/peran/{role}', [RoleController::class, 'update'])->name('roles.update');
+        Route::delete('/peran/{role}', [RoleController::class, 'destroy'])->name('roles.destroy');
+        Route::match(['put', 'post'], '/matriks-izin', [RoleController::class, 'updateMatrix'])->name('roles.matrix.update');
+    });
+
+    Route::middleware('permission:users.manage')->prefix('pengaturan/pengguna')->name('settings.users.')->group(function () {
+        Route::get('/', [SettingUserController::class, 'index'])->name('index');
+        Route::put('/', [SettingUserController::class, 'update'])->name('update');
+    });
+
     // Pengaturan koperasi
     Route::get('/pengaturan', [SettingController::class, 'index'])->middleware('permission:settings.view')->name('settings.index');
     Route::put('/pengaturan', [SettingController::class, 'update'])->middleware('permission:settings.manage')->name('settings.update');
@@ -437,7 +458,11 @@ Route::middleware('auth')->group(function () {
     // Log aktivitas (khusus super admin)
     Route::middleware('permission:logs.view')->prefix('log-aktivitas')->name('logs.')->group(function () {
         Route::get('/', [ActivityLogController::class, 'index'])->name('index');
+        Route::delete('/', [ActivityLogController::class, 'destroy'])
+            ->middleware('permission:logs.delete')->name('destroy');
         Route::get('/ekspor', [ActivityLogController::class, 'export'])->name('export');
+        Route::match(['delete', 'post'], '/bersihkan', [ActivityLogController::class, 'destroy'])
+            ->middleware('permission:logs.delete')->name('cleanup');
     });
 
     // Modul administrasi & persuratan

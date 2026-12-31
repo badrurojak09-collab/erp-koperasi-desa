@@ -36,6 +36,24 @@ return [
                 'users.view',
             ],
         ],
+        'sekretaris' => [
+            'label' => 'Sekretaris',
+            'deskripsi' => 'Mengelola administrasi, persuratan, dan pendataan anggota bersama pengurus.',
+            'izin' => [
+                'dashboard.view',
+                'members.view', 'members.create', 'members.update', 'members.import', 'members.export',
+                'savings.view', 'savings.manage',
+                'loans.view', 'loans.manage',
+                'wa.view',
+                'business.view', 'business.manage',
+                'assets.trips.view', 'assets.trips.manage',
+                'umkm.view', 'umkm.receipt',
+                'letters.view', 'letters.manage', 'letters.sign',
+                'payroll.view',
+                'reports.view',
+                'users.view',
+            ],
+        ],
         'bendahara' => [
             'label' => 'Bendahara',
             'deskripsi' => 'Mengelola keuangan: simpanan, pinjaman, kas, akuntansi, dan pengaturan tarif.',
@@ -104,6 +122,17 @@ return [
                 'settings.view',
             ],
         ],
+        'anggota' => [
+            'label' => 'Anggota',
+            'deskripsi' => 'Anggota koperasi. Melihat ringkasan dasbor dan data keanggotaan.',
+            'izin' => [
+                'dashboard.view',
+                'members.view',
+                'savings.view',
+                'loans.view',
+                'reports.view',
+            ],
+        ],
     ],
 
     'izin' => [
@@ -159,8 +188,11 @@ return [
         'payroll.view' => 'Melihat data pegawai, periode gaji, rincian, slip, rekap, laporan, dan ekspor CSV penggajian',
         'payroll.manage' => 'Mengelola pegawai, komponen gaji, hitung gaji, finalisasi, pembayaran, dan pengaturan penggajian',
         'logs.view' => 'Melihat dan mengekspor log aktivitas (khusus super admin)',
+        'logs.delete' => 'Membersihkan log aktivitas (khusus super admin)',
         'users.view' => 'Melihat pengguna',
-        'users.manage' => 'Mengelola pengguna',
+        'users.manage' => 'Mengelola pengguna dan pengaturan pengguna',
+        'roles.view' => 'Melihat peran dan matriks izin',
+        'roles.manage' => 'Membuat, mengubah, menghapus peran, dan menyimpan matriks izin',
     ],
 
     // Semua modul sudah punya halaman nyata; tidak ada lagi halaman placeholder.

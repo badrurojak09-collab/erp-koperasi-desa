@@ -73,6 +73,12 @@ return [
         'gaji_bendahara_nama' => '',
         'gaji_ketua_nama' => '',
 
+        // Manajemen pengguna dan peran
+        'users_password_min' => '8',
+        'users_session_idle_minutes' => '30',
+        'users_force_password_change' => '0',
+        'users_protected_permissions' => 'users.manage,roles.manage,logs.view,logs.delete',
+
         // Tampilan
         'tema' => 'krem',
         'warna_aksen' => 'hutan',
@@ -144,6 +150,10 @@ return [
         'backup' => [
             'judul' => 'Backup Database',
             'kolom' => ['backup_aktif', 'backup_jadwal', 'backup_jumlah_simpan'],
+        ],
+        'pengguna' => [
+            'judul' => 'Manajemen Pengguna',
+            'kolom' => ['users_password_min', 'users_session_idle_minutes', 'users_force_password_change', 'users_protected_permissions'],
         ],
     ],
 

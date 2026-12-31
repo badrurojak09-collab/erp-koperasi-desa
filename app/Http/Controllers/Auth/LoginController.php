@@ -52,6 +52,13 @@ class LoginController extends Controller
 
         if (! $user || ! Hash::check($kredensial['password'], $user->password)) {
             RateLimiter::hit($kunci, 60);
+            ActivityLogger::catat(
+                'gagal_login',
+                'Gagal masuk sebagai '.$login.' dari IP '.$request->ip(),
+                null,
+                $user?->id,
+                'auth',
+            );
 
             throw ValidationException::withMessages([
                 'login' => 'Email/nama pengguna atau kata sandi salah.',
@@ -59,6 +66,14 @@ class LoginController extends Controller
         }
 
         if (! $user->is_active) {
+            ActivityLogger::catat(
+                'gagal_login',
+                'Percobaan masuk akun nonaktif '.$user->username.' dari IP '.$request->ip(),
+                null,
+                $user->id,
+                'auth',
+            );
+
             throw ValidationException::withMessages([
                 'login' => 'Akun Anda sedang nonaktif. Hubungi super admin koperasi.',
             ]);
@@ -71,6 +86,10 @@ class LoginController extends Controller
 
         $user->forceFill(['last_login_at' => now()])->save();
         ActivityLogger::catat('login', 'Masuk ke aplikasi', null, $user->id);
+
+        if ($user->must_change_password) {
+            return redirect()->route('password.edit')->with('status', 'Anda harus mengganti kata sandi terlebih dahulu sebelum melanjutkan.');
+        }
 
         return redirect()->intended(route('dashboard'));
     }
