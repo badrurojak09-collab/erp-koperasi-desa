@@ -17,7 +17,8 @@
 
     <div class="card">
         <div class="card__head"><h2>Data Transfer</h2></div>
-        <table class="table-info">
+        <div class="table-wrap">
+            <table class="table-info">
             <tr>
                 <td class="label">Nomor Bukti</td>
                 <td class="value"><strong>{{ $transfer->nomor }}</strong></td>
@@ -44,7 +45,8 @@
                 <td class="label">Dicatat Oleh</td>
                 <td class="value" colspan="3">{{ $transfer->creator?->name ?? '-' }}</td>
             </tr>
-        </table>
+            </table>
+        </div>
     </div>
 
     <div class="card">

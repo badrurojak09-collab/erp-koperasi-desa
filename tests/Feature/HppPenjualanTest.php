@@ -47,7 +47,7 @@ class HppPenjualanTest extends TestCase
 
         $sale = $layanan->buatPenjualan([
             'business_unit_id' => $this->unit->id,
-            'tanggal' => '2026-06-10',
+            'tanggal' => now()->toDateString(),
             'nama_pembeli' => 'Ibu Sri',
             'bayar' => 200000,
             'items' => [['product_id' => $this->produk->id, 'qty' => 2]],

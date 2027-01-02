@@ -424,7 +424,7 @@ class UmkmTest extends TestCase
             'tanggal' => '2026-03-20', 'jumlah' => 50000, 'metode' => 'tunai',
         ])->assertRedirect();
 
-        $this->actingAs($bendahara)->get('/umkm/laporan')->assertOk()
+        $this->actingAs($bendahara)->get('/umkm/laporan?dari=2026-01-01&sampai=2026-12-31')->assertOk()
             ->assertSee('Laporan UMKM')
             ->assertSee('Daftar UMKM')
             ->assertSee('Rekap Barang Masuk per Periode')
@@ -440,7 +440,7 @@ class UmkmTest extends TestCase
 
         // Filter per UMKM.
         $lain = $this->mitra(['nama_umkm' => 'Kopi Lereng', 'nama_pemilik' => 'Agus Setiawan']);
-        $this->actingAs($bendahara)->get('/umkm/laporan?umkm='.$lain->id)->assertOk()->assertSee('Kopi Lereng')->assertDontSee($receipt->nomor);
+        $this->actingAs($bendahara)->get('/umkm/laporan?umkm='.$lain->id.'&dari=2026-01-01&sampai=2026-12-31')->assertOk()->assertSee('Kopi Lereng')->assertDontSee($receipt->nomor);
 
         $cetak = $this->actingAs($bendahara)->get('/umkm/laporan/cetak?dari=2026-01-01&sampai=2026-12-31');
         $cetak->assertOk()

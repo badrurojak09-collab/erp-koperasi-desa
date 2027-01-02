@@ -78,7 +78,7 @@
                         @csrf
                         <div class="field">
                             <label for="alasan">Alasan Void</label>
-                            <textarea id="alasan" name="alasan" class="textarea" maxlength="255" placeholder="Contoh: Salah input jumlah barang" required>{{ old('alasan') }}</textarea>
+                            <textarea id="alasan" name="alasan" class="textarea" maxlength="255" placeholder="Contoh: Salah input jumlah barang" style="max-width: 200px; width: 100%;" required>{{ old('alasan') }}</textarea>
                         </div>
                         <div class="form-actions">
                             <button type="submit" class="btn btn--danger" data-confirm-button="Void penjualan {{ $sale->nomor }}? Stok akan dikembalikan.">

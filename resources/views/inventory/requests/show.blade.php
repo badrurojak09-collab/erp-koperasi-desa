@@ -25,7 +25,8 @@
 
     <div class="card">
         <div class="card__head"><h2>Data Permintaan</h2></div>
-        <table class="table-info">
+        <div class="table-wrap">
+            <table class="table-info">
             <tr>
                 <td class="label">Nomor Permintaan</td>
                 <td class="value"><strong>{{ $permintaan->nomor }}</strong></td>
@@ -76,7 +77,8 @@
                     <td class="value">{{ $permintaan->penyerah?->name ?? '-' }} &middot; {{ $permintaan->diserahkan_at ? tanggal_indo($permintaan->diserahkan_at).' '.$permintaan->diserahkan_at->format('H:i') : '-' }}</td>
                 </tr>
             @endif
-        </table>
+            </table>
+        </div>
     </div>
 
     @if ($bolehSetujui && $permintaan->bolehDisetujui())

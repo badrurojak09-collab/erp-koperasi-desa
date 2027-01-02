@@ -49,6 +49,7 @@ html {
 
 body {
     margin: 0;
+    overflow-x: hidden;
     background: var(--bg);
     color: var(--ink);
     font-family: var(--font-sans);
@@ -477,6 +478,7 @@ textarea {
     border-radius: var(--radius);
     box-shadow: var(--shadow);
     padding: 20px 22px;
+    overflow: hidden;
 }
 
 .card + .card {
@@ -920,12 +922,12 @@ fieldset[disabled] {
 
 .table-wrap {
     overflow-x: auto;
-    margin: 0 -22px;
-    padding: 0 22px;
+    -webkit-overflow-scrolling: touch;
 }
 
 .table {
-    width: 100%;
+    width: auto;
+    min-width: 100%;
     border-collapse: collapse;
     font-size: 14px;
 }
@@ -1124,6 +1126,21 @@ fieldset[disabled] {
 
 .filter-bar .btn {
     flex: 0 0 auto;
+}
+
+.filter-bar input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not(.input),
+.filter-bar select:not(.select) {
+    flex: 1 1 160px;
+    min-width: 0;
+    min-height: 38px;
+    padding: 9px 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 1.4;
 }
 
 .search-input {
@@ -1932,11 +1949,6 @@ fieldset[disabled] {
     .profile-photo {
         max-width: 240px;
     }
-
-    .table-wrap {
-        margin: 0 -20px;
-        padding: 0 20px;
-    }
 }
 
 @media (max-width: 720px) {
@@ -1958,11 +1970,6 @@ fieldset[disabled] {
     .card {
         padding: 16px;
         border-radius: 14px;
-    }
-
-    .table-wrap {
-        margin: 0 -16px;
-        padding: 0 16px;
     }
 
     .topbar__user-text {
@@ -2469,6 +2476,7 @@ fieldset[disabled] {
 }
 
 .card {
+    overflow: hidden;
     overflow-wrap: anywhere;
 }
 
@@ -2563,6 +2571,15 @@ fieldset[disabled] {
     margin-top: 16px;
 }
 
+.inline-form,
+.form-inline {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 0;
+}
+
 .form-actions:empty {
     display: none;
 }
@@ -2598,10 +2615,6 @@ fieldset[disabled] {
 .table-wrap {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
-}
-
-.table {
-    min-width: 620px;
 }
 
 .table th {
@@ -3042,15 +3055,6 @@ fieldset[disabled] {
         flex-wrap: wrap;
     }
 
-    .table-wrap {
-        margin: 0 -15px;
-        padding: 0 15px 2px;
-    }
-
-    .table {
-        min-width: 560px;
-    }
-
     .filter-bar {
         padding: 11px;
     }
@@ -3074,6 +3078,36 @@ fieldset[disabled] {
 
     .auth-page {
         padding: 20px 12px 16px;
+    }
+}
+
+@media (max-width: 600px) {
+    .filter-bar .field,
+    .filter-bar .field--search {
+        flex: 1 1 100%;
+        width: 100%;
+    }
+
+    .filter-bar input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]),
+    .filter-bar select,
+    .filter-bar .search-input,
+    .filter-bar .btn {
+        width: 100%;
+        flex: 1 1 100%;
+    }
+
+    .table__actions,
+    .form-actions {
+        flex-wrap: wrap;
+    }
+
+    .table__actions {
+        justify-content: flex-start;
+    }
+
+    .table__actions .btn,
+    .table__actions form {
+        flex: 1 1 auto;
     }
 }
 
